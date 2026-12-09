@@ -1,0 +1,25 @@
+# Local development database. See docs/CONVENTIONS.md for daily commands.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: khelslot-db
+    restart: unless-stopped
+    environment:
+      # Throwaway local credentials. Read only on the FIRST start (when the volume is empty);
+      # changing them later requires `docker compose down -v`.
+      POSTGRES_USER: khelslot
+      POSTGRES_PASSWORD: khelslot
+      POSTGRES_DB: khelslot
+    ports:
+      # HOST:CONTAINER, 5433 on the Mac because a local Postgres already uses 5432.
+      - "5433:5432"
+    volumes:
+      - khelslot-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U khelslot -d khelslot"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  khelslot-pgdata:

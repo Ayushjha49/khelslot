@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+
+# environment (secrets). Commit .env.example only
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# editors & OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# test coverage
+coverage/
