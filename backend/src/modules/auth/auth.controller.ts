@@ -27,22 +27,22 @@ const refreshCookieOptions: CookieOptions = {
 };
 
 // Body is already validated and normalized by `validate()`, so the cast is safe.
-export const register: RequestHandler = async (req, res) => {
+export const handleRegister: RequestHandler = async (req, res) => {
   const session = await registerUser(req.body as RegisterInput);
   sendSession(res, session, 201);
 };
 
-export const login: RequestHandler = async (req, res) => {
+export const handleLogin: RequestHandler = async (req, res) => {
   const session = await loginUser(req.body as LoginInput);
   sendSession(res, session, 200);
 };
 
-export const refresh: RequestHandler = async (req, res) => {
+export const handleRefresh: RequestHandler = async (req, res) => {
   const session = await rotateRefreshToken(readRefreshCookie(req));
   sendSession(res, session, 200);
 };
 
-export const logout: RequestHandler = async (req, res) => {
+export const handleLogout: RequestHandler = async (req, res) => {
   await revokeRefreshToken(readRefreshCookie(req));
   // Clearing needs the same path the cookie was set with, or the browser keeps it.
   const { httpOnly, secure, sameSite, path } = refreshCookieOptions;
@@ -50,7 +50,7 @@ export const logout: RequestHandler = async (req, res) => {
   res.json({ success: true, data: null });
 };
 
-export const me: RequestHandler = async (req, res) => {
+export const handleGetMe: RequestHandler = async (req, res) => {
   const user = await getCurrentUser(getAuthUser(req).id);
   res.json({ success: true, data: { user } });
 };
