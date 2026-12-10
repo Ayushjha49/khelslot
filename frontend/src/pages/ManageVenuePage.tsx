@@ -14,7 +14,7 @@ import { MY_VENUES_KEY } from '../features/venues/venue-query-keys';
 import type { VenueFormValues } from '../features/venues/venue-schemas';
 import { isVenueTab, VENUE_TABS, type VenueTab } from '../features/venues/venue-tabs';
 import { useMyVenue } from '../hooks/useMyVenue';
-import { buttonClass } from '../components/ui-classes';
+import { buttonClass, TEXT_LINK_CLASS } from '../components/ui-classes';
 
 /**
  * Edit one venue, one tab at a time. The tab lives in the URL (?tab=courts), so reload and the
@@ -54,6 +54,16 @@ export function ManageVenuePage() {
           <h1 className="text-2xl font-bold text-ink">{venue.name}</h1>
           <VenueStatusBadges status={venue.status} isActive={venue.isActive} />
         </div>
+        {!isSetup && (
+          <div className="flex gap-4 text-sm">
+            <Link to={`/owner/venues/${venue.id}/calendar`} className={TEXT_LINK_CLASS}>
+              Calendar
+            </Link>
+            <Link to={`/owner/venues/${venue.id}/dashboard`} className={TEXT_LINK_CLASS}>
+              Dashboard
+            </Link>
+          </div>
+        )}
         {venue.status === 'PENDING_APPROVAL' && (
           <p className="text-sm text-muted">
             An admin will review this venue. It appears to players once it's approved.

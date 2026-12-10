@@ -4,6 +4,7 @@ const STATUS_BADGES: Record<BookingStatus, { label: string; className: string }>
   PENDING: { label: 'On hold, awaiting payment', className: 'bg-warning-soft text-warning-ink' },
   CONFIRMED: { label: 'Confirmed', className: 'bg-accent-soft text-accent-ink' },
   COMPLETED: { label: 'Played', className: 'bg-booked text-ink' },
+  NO_SHOW: { label: 'No-show', className: 'bg-danger-soft text-danger' },
   CANCELLED: { label: 'Cancelled', className: 'bg-danger-soft text-danger' },
   EXPIRED: { label: 'Hold expired', className: 'bg-booked text-muted' },
 };
