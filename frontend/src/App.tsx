@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Outlet, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
@@ -12,9 +13,16 @@ import { NewVenuePage } from './pages/NewVenuePage';
 import { OwnerHomePage } from './pages/OwnerHomePage';
 import { PaymentCallbackPage } from './pages/PaymentCallbackPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { VenueCalendarPage } from './pages/VenueCalendarPage';
 import { VenueDetailPage } from './pages/VenueDetailPage';
 import { VenuesPage } from './pages/VenuesPage';
 import { RequireAuth } from './routes/RequireAuth';
+
+// Loaded only when an owner opens a dashboard: it pulls in the chart library (Recharts), which
+// would otherwise add ~125 kB gzipped to every page, players' included.
+const VenueDashboardPage = lazy(() =>
+  import('./pages/VenueDashboardPage').then((module) => ({ default: module.VenueDashboardPage })),
+);
 
 export function App() {
   return (
@@ -68,6 +76,15 @@ export function App() {
           <Route index element={<OwnerHomePage />} />
           <Route path="venues/new" element={<NewVenuePage />} />
           <Route path="venues/:venueId" element={<ManageVenuePage />} />
+          <Route path="venues/:venueId/calendar" element={<VenueCalendarPage />} />
+          <Route
+            path="venues/:venueId/dashboard"
+            element={
+              <Suspense fallback={<p className="text-muted">Loading dashboard…</p>}>
+                <VenueDashboardPage />
+              </Suspense>
+            }
+          />
         </Route>
       </Route>
     </Routes>

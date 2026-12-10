@@ -1,3 +1,5 @@
+import { Prisma } from '../generated/prisma/client.js';
+
 /**
  * The ONE file that knows about Kathmandu time (docs/CONVENTIONS.md: all timezone logic lives in one helper).
  *
@@ -75,4 +77,14 @@ export function getKathmanduDayWindow(date: string): { startsAt: Date; endsAt: D
 export function getKathmanduMinuteOfDay(instant: Date): number {
   const midnight = kathmanduDateTimeToUtc(getKathmanduDate(instant), 0);
   return Math.floor((instant.getTime() - midnight.getTime()) / MS_PER_MINUTE);
+}
+
+/**
+ * SQL that reads a `timestamptz` column as Kathmandu wall-clock time (a `timestamp` without zone),
+ * for aggregation queries that group by Kathmandu day or hour.
+ * `AT TIME ZONE 'UTC'` first gives the UTC wall clock, whatever the DB session's TimeZone setting
+ * is; adding the fixed offset then gives Kathmandu's. Usage: kathmanduWallClockSql(Prisma.raw('b.starts_at')).
+ */
+export function kathmanduWallClockSql(column: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`((${column} AT TIME ZONE 'UTC') + make_interval(mins => ${KATHMANDU_UTC_OFFSET_MINUTES}::int))`;
 }

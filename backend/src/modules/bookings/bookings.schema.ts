@@ -18,3 +18,24 @@ export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export const bookingIdParamsSchema = z.object({
   id: z.uuid('must be a valid booking id'),
 });
+
+/**
+ * POST /api/courts/:courtId/walk-ins. Like a player's booking, only the slot's start is sent;
+ * end time and price come from the court's schedule. The customer has no account, so their name
+ * and phone are stored on the booking itself.
+ */
+export const createWalkInSchema = z.object({
+  startsAt: createBookingSchema.shape.startsAt,
+  customerName: z.string().trim().min(2, 'must be at least 2 characters').max(80),
+  // Same rule as a venue's phone: callers may give a landline (01…) or a mobile (9…).
+  customerPhone: z
+    .string()
+    .trim()
+    .regex(/^(0\d{8}|9\d{9})$/, 'must be a 9-digit landline (01…) or a 10-digit mobile (9…)'),
+});
+
+export type CreateWalkInInput = z.infer<typeof createWalkInSchema>;
+
+export const courtIdForWalkInsParamsSchema = z.object({
+  courtId: z.uuid('must be a valid court id'),
+});

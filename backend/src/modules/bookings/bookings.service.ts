@@ -12,13 +12,14 @@ import {
   MAX_ACTIVE_HOLDS_PER_PLAYER,
 } from './booking-status.js';
 import type { VenueBookingEvent } from '../realtime/realtime.types.js';
+import {
+  assertNotBlocked,
+  expireLapsedHolds,
+  lockCourt,
+  NO_OVERLAP_CONSTRAINT,
+  slotTakenError,
+} from './slot-guards.js';
 import type { CreateBookingInput } from './bookings.schema.js';
-
-/** Name of the exclusion constraint in migration 20261210152608_add_booking_overlap_constraint. */
-const NO_OVERLAP_CONSTRAINT = 'bookings_no_overlap';
-
-const slotTakenError = () =>
-  new AppError(409, 'Sorry, someone else just took this slot', 'SLOT_TAKEN');
 
 // What every booking response carries: enough to show it without another request.
 export const bookingInclude = {
@@ -55,7 +56,7 @@ export function toBookingView(booking: BookingWithCourt, now: Date) {
   return {
     ...rest,
     status: getEffectiveStatus(booking, now),
-    canCancel: checkCancellation(booking, now).canCancel,
+    canCancel: checkCancellation(booking, now).isAllowed,
     court: { id: court.id, name: court.name },
     venue: court.venue,
     latestPayment: payments[0] ?? null,
@@ -84,8 +85,8 @@ export function toVenueBookingEvent(booking: BookingView): VenueBookingEvent {
  *   1. Ask the slot engine (outside any transaction). Rejects past, blocked, taken and made-up
  *      slots with a clear message, and gives us the server-side price.
  *   2. A transaction that locks the player's row, then the court's row. The player lock makes
- *      "same slot again" idempotent and the 2-hold limit race-free; the court lock queues
- *      bookings for one court so they can't deadlock each other (details at the lock).
+ *      "same slot again" idempotent and the 2-hold limit race-free; the court lock queues every
+ *      write on that court's timeline (bookings, walk-ins, blocks), see slot-guards.ts.
  *   3. INSERT, guarded by the exclusion constraint. Step 1 can't stop two DIFFERENT players who
  *      both saw the slot free a millisecond ago; the constraint can, and it's the last line of
  *      defense for any code path that writes bookings. The loser gets 409 SLOT_TAKEN.
@@ -118,11 +119,9 @@ export async function createBooking(
       // 2. Row lock on the player: a second request from the same player waits here until this
       // transaction commits, then sees its result. Other players are not affected.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
-      // Row lock on the COURT: bookings for one court now run one after another. Without it, two
-      // conflicting INSERTs can each wait for the other's uncommitted row, and Postgres's deadlock
-      // detector aborts one after a second (40P01) instead of a clean 23P01: a slow 500 for the
-      // player. Locks are always taken user first, then court, so these two can't deadlock either.
-      await tx.$queryRaw`SELECT id FROM courts WHERE id = ${input.courtId}::uuid FOR UPDATE`;
+      // Then the COURT (slot-guards.ts explains why). Always user first, then court, so these two
+      // locks can't deadlock each other either.
+      await lockCourt(tx, input.courtId);
 
       const activeHolds = await tx.booking.findMany({
         where: { userId, status: BookingStatus.PENDING, holdExpiresAt: { gt: now } },
@@ -146,18 +145,8 @@ export async function createBooking(
         );
       }
 
-      // A hold that lapsed less than a minute ago is still PENDING (the cron job hasn't run), so
-      // the constraint would still count it. Expire the ones in our way first, in this transaction.
-      await tx.booking.updateMany({
-        where: {
-          courtId: input.courtId,
-          status: BookingStatus.PENDING,
-          holdExpiresAt: { lte: now },
-          startsAt: { lt: slot.endsAt },
-          endsAt: { gt: slot.startsAt },
-        },
-        data: { status: BookingStatus.EXPIRED },
-      });
+      await assertNotBlocked(tx, input.courtId, slot);
+      await expireLapsedHolds(tx, input.courtId, slot, now);
 
       // 3. The real guard. Price and end time come from the slot, never from the client.
       const booking = await tx.booking.create({
@@ -250,7 +239,7 @@ export async function cancelBooking(bookingId: string, userId: string, now = new
   if (booking.status === BookingStatus.CANCELLED) return toBookingView(booking, now);
 
   const check = checkCancellation(booking, now);
-  if (!check.canCancel) {
+  if (!check.isAllowed) {
     throw new AppError(409, check.reason, check.code);
   }
 

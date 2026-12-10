@@ -1,26 +1,30 @@
-import { BookingStatus } from '../../generated/prisma/client.js';
+import { BookingSource, BookingStatus } from '../../generated/prisma/client.js';
 
 /**
  * The booking state machine. Pure (no DB, `now` is a parameter), so it's unit-tested on its own.
  *
  *   PENDING ──► CONFIRMED ──► COMPLETED
  *      │          ▲    │
- *      ├──► EXPIRED    └──► CANCELLED
- *      └──► CANCELLED
+ *      ├──► EXPIRED    ├──► NO_SHOW
+ *      └──► CANCELLED  └──► CANCELLED
  *
  * EXPIRED → CONFIRMED exists for one case only: a Khalti payment that completes after the hold
  * ran out (a payment link lives 60 minutes, a hold 10). If nobody took the slot meanwhile, the
  * booking is confirmed; the payments service checks that under the court lock, and the exclusion
  * constraint backs it up. If the slot is gone, the payment is marked REFUND_REQUIRED instead.
  *
- * CANCELLED and COMPLETED are final: nothing leaves them. Every status change in the app
+ * COMPLETED and NO_SHOW are the owner's attendance marks, once the booking has started
+ * (checkAttendanceMarking).
+ *
+ * CANCELLED, COMPLETED and NO_SHOW are final: nothing leaves them. Every status change in the app
  * goes through canTransition(), so an impossible jump (EXPIRED → CONFIRMED, say a late payment)
  * is refused in one place instead of being re-checked ad hoc in each service.
  */
 const ALLOWED_TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {
   PENDING: [BookingStatus.CONFIRMED, BookingStatus.EXPIRED, BookingStatus.CANCELLED],
-  CONFIRMED: [BookingStatus.CANCELLED, BookingStatus.COMPLETED],
+  CONFIRMED: [BookingStatus.CANCELLED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW],
   COMPLETED: [],
+  NO_SHOW: [],
   CANCELLED: [],
   EXPIRED: [BookingStatus.CONFIRMED], // late payment, see above
 };
@@ -69,8 +73,8 @@ export function getCancellationDeadline(startsAt: Date): Date {
   return new Date(startsAt.getTime() - FREE_CANCELLATION_HOURS * MS_PER_HOUR);
 }
 
-export type CancellationCheck =
-  { canCancel: true } | { canCancel: false; reason: string; code: string };
+/** The answer of a business rule: allowed, or refused with a message and a stable error code. */
+export type RuleCheck = { isAllowed: true } | { isAllowed: false; reason: string; code: string };
 
 /**
  * The cancellation rule:
@@ -82,21 +86,85 @@ export type CancellationCheck =
 export function checkCancellation(
   booking: BookingState & { startsAt: Date },
   now: Date,
-): CancellationCheck {
+): RuleCheck {
   const status = getEffectiveStatus(booking, now);
   if (!canTransition(status, BookingStatus.CANCELLED)) {
     return {
-      canCancel: false,
+      isAllowed: false,
       reason: `This booking is ${status.toLowerCase()} and can't be cancelled`,
       code: 'INVALID_TRANSITION',
     };
   }
   if (status === BookingStatus.CONFIRMED && now > getCancellationDeadline(booking.startsAt)) {
     return {
-      canCancel: false,
+      isAllowed: false,
       reason: `Bookings can only be cancelled up to ${FREE_CANCELLATION_HOURS} hours before they start. Please call the venue.`,
       code: 'CANCELLATION_WINDOW_CLOSED',
     };
   }
-  return { canCancel: true };
+  return { isAllowed: true };
+}
+
+/** The two attendance marks an owner can set on a confirmed booking. */
+export type AttendanceStatus = typeof BookingStatus.COMPLETED | typeof BookingStatus.NO_SHOW;
+
+/**
+ * Can the owner mark this booking played (COMPLETED) or NO_SHOW yet? Only a confirmed booking,
+ * and only once its start time has passed: before that, nobody can know whether the team shows up.
+ */
+export function checkAttendanceMarking(
+  booking: BookingState & { startsAt: Date },
+  to: AttendanceStatus,
+  now: Date,
+): RuleCheck {
+  const status = getEffectiveStatus(booking, now);
+  if (!canTransition(status, to)) {
+    return {
+      isAllowed: false,
+      reason: `This booking is ${status.toLowerCase()} and can't be marked ${to.toLowerCase()}`,
+      code: 'INVALID_TRANSITION',
+    };
+  }
+  if (booking.startsAt > now) {
+    return {
+      isAllowed: false,
+      reason: "This booking hasn't started yet",
+      code: 'BOOKING_NOT_STARTED',
+    };
+  }
+  return { isAllowed: true };
+}
+
+/**
+ * The owner may cancel a WALK-IN (a phone booking typed in by mistake, a customer calling to
+ * cancel) while it's confirmed and hasn't started. No money moved online, so there is no refund
+ * to handle. Online bookings are the player's to cancel: their money went through Khalti.
+ */
+export function checkWalkInCancellation(
+  booking: BookingState & { startsAt: Date; source: BookingSource },
+  now: Date,
+): RuleCheck {
+  if (booking.source !== BookingSource.WALK_IN) {
+    return {
+      isAllowed: false,
+      reason: 'Only walk-in bookings can be cancelled by the venue',
+      code: 'NOT_A_WALK_IN',
+    };
+  }
+  const status = getEffectiveStatus(booking, now);
+  if (!canTransition(status, BookingStatus.CANCELLED)) {
+    return {
+      isAllowed: false,
+      reason: `This booking is ${status.toLowerCase()} and can't be cancelled`,
+      code: 'INVALID_TRANSITION',
+    };
+  }
+  if (booking.startsAt <= now) {
+    return {
+      isAllowed: false,
+      reason: 'This booking has already started; mark it played or no-show instead',
+      code: 'BOOKING_STARTED',
+    };
+  }
+  return { isAllowed: true };
 }

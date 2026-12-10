@@ -155,7 +155,15 @@ export type CourtSlots = {
 
 // ─── Bookings ────────────────────────────────────────────────────────────────
 
-export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+export type BookingStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'COMPLETED'
+  | 'NO_SHOW' // confirmed, but nobody came (marked by the owner)
+  | 'CANCELLED'
+  | 'EXPIRED';
+
+export type BookingSource = 'ONLINE' | 'WALK_IN';
 
 /**
  * A booking as the API returns it. `status` is the status right now (a lapsed hold already reads
@@ -168,7 +176,7 @@ export type Booking = {
   endsAt: string;
   pricePaisa: number;
   status: BookingStatus;
-  source: 'ONLINE' | 'WALK_IN';
+  source: BookingSource;
   holdExpiresAt: string | null; // set while PENDING: pay before this or the slot is released
   createdAt: string;
   updatedAt: string;
@@ -181,6 +189,66 @@ export type Booking = {
 
 /** GET /api/me/bookings. */
 export type MyBookings = { upcoming: Booking[]; past: Booking[] };
+
+// ─── Owner dashboard: calendar, walk-ins, blocks, stats ─────────────────────
+
+/**
+ * A booking as the venue owner sees it: who it's for and which actions are allowed right now.
+ * The `can*` flags come from the backend's rules, so the calendar never re-implements them.
+ */
+export type OwnerBooking = {
+  id: string;
+  courtId: string;
+  courtName: string;
+  startsAt: string;
+  endsAt: string;
+  pricePaisa: number;
+  status: BookingStatus;
+  source: BookingSource;
+  /** The player (online) or the phone customer (walk-in). */
+  customer: { name: string; phone: string } | null;
+  paymentStatus: PaymentStatus | null;
+  canComplete: boolean;
+  canMarkNoShow: boolean;
+  canCancel: boolean; // walk-ins only, before they start
+};
+
+/** An owner-made closure. `reason` is never shown to players. */
+export type CourtBlock = {
+  id: string;
+  courtId: string;
+  startsAt: string;
+  endsAt: string;
+  reason: string | null;
+};
+
+export type CalendarCourt = {
+  id: string;
+  name: string;
+  isActive: boolean;
+  slotDurationMinutes: number;
+  days: { date: string; slots: Slot[] }[];
+};
+
+/** GET /api/me/venues/:venueId/calendar?date=&days=. */
+export type VenueCalendar = {
+  venue: { id: string; name: string };
+  dates: string[];
+  courts: CalendarCourt[];
+  bookings: OwnerBooking[];
+  blocks: CourtBlock[];
+};
+
+/** GET /api/me/venues/:venueId/stats. Windows are whole Kathmandu days ending today. */
+export type VenueDashboardStats = {
+  today: string;
+  revenue: { todayPaisa: number; last7DaysPaisa: number; last30DaysPaisa: number };
+  bookings: { today: number; last7Days: number; last30Days: number; upcoming: number };
+  occupancy: { last30DaysPercent: number; bookedMinutes: number; openMinutes: number };
+  daily: { date: string; bookings: number; revenuePaisa: number }[];
+  hourly: { hour: number; bookings: number }[]; // 0–23, Kathmandu time
+  busiestHours: { hour: number; bookings: number }[];
+};
 
 // ─── Payments ────────────────────────────────────────────────────────────────
 

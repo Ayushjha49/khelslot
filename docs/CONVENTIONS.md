@@ -17,6 +17,7 @@ How KhelSlot is structured and the rules the code follows.
 | Images | **Cloudinary**: signed direct uploads from the browser; the `cloudinary` SDK only signs |
 | Email | **Nodemailer** (Ethereal/Mailtrap in dev) or **Resend** |
 | Jobs | **node-cron** (hold expiry, reminders) |
+| Charts | **Recharts** (owner dashboard only, lazy-loaded) |
 | Testing | **Vitest** (unit), **Supertest** (API integration) |
 | Local DB | **Docker Compose** running Postgres |
 | Deploy | Frontend → Vercel, Backend → Render/Railway, DB → Neon/Supabase Postgres |

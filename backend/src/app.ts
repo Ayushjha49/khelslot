@@ -5,11 +5,18 @@ import express from 'express';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
-import { bookingsRouter, myBookingsRouter } from './modules/bookings/bookings.routes.js';
+import { blocksRouter, courtBlocksRouter } from './modules/blocks/blocks.routes.js';
+import {
+  bookingsRouter,
+  courtWalkInsRouter,
+  myBookingsRouter,
+} from './modules/bookings/bookings.routes.js';
+import { venueCalendarRouter } from './modules/calendar/calendar.routes.js';
 import { courtsRouter, venueCourtsRouter } from './modules/courts/courts.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { paymentsRouter } from './modules/payments/payments.routes.js';
 import { courtSlotsRouter } from './modules/slots/slots.routes.js';
+import { venueStatsRouter } from './modules/stats/stats.routes.js';
 import { uploadsRouter } from './modules/uploads/uploads.routes.js';
 import { myVenuesRouter, venuesRouter } from './modules/venues/venues.routes.js';
 
@@ -28,6 +35,11 @@ app.use('/api/venues/:venueId/courts', venueCourtsRouter);
 app.use('/api/venues', venuesRouter);
 app.use('/api/courts', courtsRouter);
 app.use('/api/courts', courtSlotsRouter);
+app.use('/api/courts/:courtId/walk-ins', courtWalkInsRouter);
+app.use('/api/courts/:courtId/blocks', courtBlocksRouter);
+app.use('/api/blocks', blocksRouter);
+app.use('/api/me/venues/:venueId/calendar', venueCalendarRouter);
+app.use('/api/me/venues/:venueId/stats', venueStatsRouter);
 app.use('/api/me/venues', myVenuesRouter);
 app.use('/api/bookings', bookingsRouter);
 app.use('/api/me/bookings', myBookingsRouter);

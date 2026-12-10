@@ -33,11 +33,11 @@ export function OwnerHomePage() {
 
       <ul className="grid gap-4 sm:grid-cols-2">
         {venues?.map((venue) => (
-          <li key={venue.id}>
-            <Link
-              to={`/owner/venues/${venue.id}`}
-              className="block rounded-2xl border border-border bg-surface p-4 hover:border-accent-ink"
-            >
+          <li
+            key={venue.id}
+            className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+          >
+            <div>
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-semibold text-ink">{venue.name}</h2>
                 <VenueStatusBadges status={venue.status} isActive={venue.isActive} />
@@ -46,7 +46,27 @@ export function OwnerHomePage() {
                 {venue.area}, {venue.city} · {venue._count.courts}{' '}
                 {venue._count.courts === 1 ? 'court' : 'courts'}
               </p>
-            </Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to={`/owner/venues/${venue.id}/calendar`}
+                className={buttonClass('primary', 'px-4 py-1.5')}
+              >
+                Calendar
+              </Link>
+              <Link
+                to={`/owner/venues/${venue.id}/dashboard`}
+                className={buttonClass('outline', 'px-4 py-1.5')}
+              >
+                Dashboard
+              </Link>
+              <Link
+                to={`/owner/venues/${venue.id}`}
+                className={buttonClass('ghost', 'px-4 py-1.5')}
+              >
+                Edit venue
+              </Link>
+            </div>
           </li>
         ))}
       </ul>

@@ -224,7 +224,8 @@ type BookingSeed = {
   startHour: number;
   player?: number;
   walkIn?: { name: string; phone: string };
-  status?: typeof BookingStatus.CANCELLED | typeof BookingStatus.EXPIRED;
+  status?:
+    typeof BookingStatus.CANCELLED | typeof BookingStatus.EXPIRED | typeof BookingStatus.NO_SHOW;
 };
 
 const BOOKINGS: BookingSeed[] = [
@@ -233,6 +234,14 @@ const BOOKINGS: BookingSeed[] = [
   { courtKey: 'baneshwor-a', dayOffset: -12, startHour: 19, player: 1 },
   { courtKey: 'baneshwor-b', dayOffset: -10, startHour: 7, player: 2 },
   { courtKey: 'jhamsikhel-a', dayOffset: -9, startHour: 18, player: 3 },
+  // Paid online, but the team never came: the owner marked it a no-show.
+  {
+    courtKey: 'baneshwor-a',
+    dayOffset: -8,
+    startHour: 20,
+    player: 4,
+    status: BookingStatus.NO_SHOW,
+  },
   {
     courtKey: 'jhamsikhel-a',
     dayOffset: -7,
@@ -532,8 +541,12 @@ async function main(): Promise<void> {
         });
 
         // Walk-ins pay cash at the venue; cancelled/expired seed bookings were never paid.
+        // An online no-show paid in advance (and keeps the payment).
         const isPaidOnline =
-          !isWalkIn && (status === BookingStatus.CONFIRMED || status === BookingStatus.COMPLETED);
+          !isWalkIn &&
+          (status === BookingStatus.CONFIRMED ||
+            status === BookingStatus.COMPLETED ||
+            status === BookingStatus.NO_SHOW);
         if (isPaidOnline) {
           paymentNumber += 1;
           await tx.payment.create({
