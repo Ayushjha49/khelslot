@@ -1,5 +1,7 @@
 import { type ComponentProps, useId } from 'react';
 
+import { FIELD_CLASS, FIELD_ERROR_CLASS, FIELD_LABEL_CLASS } from './ui-classes';
+
 type TextFieldProps = ComponentProps<'input'> & {
   label: string;
   error?: string;
@@ -16,7 +18,7 @@ export function TextField({ label, error, id, className, ...inputProps }: TextFi
 
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-slate-700">
+      <label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
         {label}
       </label>
       <input
@@ -24,11 +26,11 @@ export function TextField({ label, error, id, className, ...inputProps }: TextFi
         // Screen readers announce the error when the field is focused.
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/30 focus:outline-none aria-invalid:border-red-500"
+        className={FIELD_CLASS}
         {...inputProps}
       />
       {error && (
-        <p id={errorId} className="mt-1 text-sm text-red-600">
+        <p id={errorId} className={FIELD_ERROR_CLASS}>
           {error}
         </p>
       )}

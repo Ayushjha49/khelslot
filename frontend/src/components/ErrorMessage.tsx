@@ -6,7 +6,7 @@ export function ErrorMessage({ message }: { message: string }) {
   const problems = message.split('; ').filter(Boolean);
 
   return (
-    <div role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+    <div role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">
       {problems.length > 1 ? (
         <ul className="list-disc space-y-1 pl-5">
           {problems.map((problem) => (
