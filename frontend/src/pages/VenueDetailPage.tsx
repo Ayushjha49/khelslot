@@ -5,6 +5,7 @@ import { getApiErrorMessage } from '../api/api-client';
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { COURT_TYPE_OPTIONS } from '../features/courts/court-schemas';
+import { CourtAvailability } from '../features/slots/CourtAvailability';
 import { VenueGallery } from '../features/venues/VenueGallery';
 import { VenueRating } from '../features/venues/VenueRating';
 import { usePublicVenue } from '../hooks/usePublicVenue';
@@ -90,7 +91,7 @@ export function VenueDetailPage() {
             </p>
           )}
           <p className="text-sm text-slate-500">
-            Prices can be higher in peak hours. Live slot availability is coming soon.
+            Prices can be higher in peak hours. See each slot's price under Availability.
           </p>
           <dl className="space-y-2 text-sm">
             <div>
@@ -119,6 +120,15 @@ export function VenueDetailPage() {
           </dl>
         </aside>
       </div>
+
+      {venue.courts.length > 0 && (
+        <section className="space-y-3" aria-labelledby="availability-heading">
+          <h2 id="availability-heading" className="text-lg font-semibold text-slate-900">
+            Availability
+          </h2>
+          <CourtAvailability courts={venue.courts} />
+        </section>
+      )}
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold text-slate-900">About</h2>

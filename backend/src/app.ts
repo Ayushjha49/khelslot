@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { courtsRouter, venueCourtsRouter } from './modules/courts/courts.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { courtSlotsRouter } from './modules/slots/slots.routes.js';
 import { uploadsRouter } from './modules/uploads/uploads.routes.js';
 import { myVenuesRouter, venuesRouter } from './modules/venues/venues.routes.js';
 
@@ -24,6 +25,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/venues/:venueId/courts', venueCourtsRouter);
 app.use('/api/venues', venuesRouter);
 app.use('/api/courts', courtsRouter);
+app.use('/api/courts', courtSlotsRouter);
 app.use('/api/me/venues', myVenuesRouter);
 app.use('/api/uploads', uploadsRouter);
 

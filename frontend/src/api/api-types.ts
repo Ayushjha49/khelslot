@@ -132,3 +132,23 @@ export type PublicVenueDetail = VenueStats & {
   amenities: string[];
   courts: PublicCourt[];
 };
+
+// ─── Slots ───────────────────────────────────────────────────────────────────
+
+// Copy of the backend's SLOT_STATUSES (slot-generation.ts): keep the two in sync.
+export type SlotStatus = 'AVAILABLE' | 'BOOKED' | 'HELD' | 'BLOCKED' | 'PAST';
+
+/** One bookable window. Instants are UTC ISO strings; show them in Kathmandu time. */
+export type Slot = {
+  startsAt: string;
+  endsAt: string;
+  pricePaisa: number;
+  status: SlotStatus;
+};
+
+/** GET /api/courts/:courtId/slots?date=YYYY-MM-DD. An empty `slots` = closed that day. */
+export type CourtSlots = {
+  court: { id: string; name: string; slotDurationMinutes: number };
+  date: string;
+  slots: Slot[];
+};
