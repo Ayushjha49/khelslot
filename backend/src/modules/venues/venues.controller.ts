@@ -1,12 +1,14 @@
 import type { RequestHandler, Response } from 'express';
 
 import { getAuthUser } from '../../middleware/require-auth.js';
-import type { CreateVenueInput, UpdateVenueInput } from './venues.schema.js';
+import type { CreateVenueInput, ListPublicVenuesQuery, UpdateVenueInput } from './venues.schema.js';
 import {
   createVenue,
   deleteVenue,
   getMyVenue,
+  getPublicVenueBySlug,
   listMyVenues,
+  listPublicVenues,
   setVenueActive,
   updateVenue,
 } from './venues.service.js';
@@ -53,4 +55,17 @@ export const handleReactivateVenue: RequestHandler = async (req, res) => {
 export const handleDeleteVenue: RequestHandler = async (req, res) => {
   await deleteVenue(getVenueId(res), getAuthUser(req).id);
   res.json({ success: true, data: null });
+};
+
+// ─── Public browsing (no login) ──────────────────────────────────────────────
+
+export const handleListPublicVenues: RequestHandler = async (_req, res) => {
+  const result = await listPublicVenues(res.locals.query as ListPublicVenuesQuery);
+  res.json({ success: true, data: result });
+};
+
+export const handleGetPublicVenue: RequestHandler = async (_req, res) => {
+  const { slug } = res.locals.params as { slug: string };
+  const venue = await getPublicVenueBySlug(slug);
+  res.json({ success: true, data: { venue } });
 };

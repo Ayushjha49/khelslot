@@ -8,6 +8,8 @@ import { ManageVenuePage } from './pages/ManageVenuePage';
 import { NewVenuePage } from './pages/NewVenuePage';
 import { OwnerHomePage } from './pages/OwnerHomePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { VenueDetailPage } from './pages/VenueDetailPage';
+import { VenuesPage } from './pages/VenuesPage';
 import { RequireAuth } from './routes/RequireAuth';
 
 export function App() {
@@ -16,6 +18,8 @@ export function App() {
       {/* Layout route: every page below renders inside AppLayout's <Outlet />. */}
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="venues" element={<VenuesPage />} />
+        <Route path="venues/:slug" element={<VenueDetailPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route

@@ -81,3 +81,54 @@ export type Court = {
 
 /** GET /api/me/venues/:venueId: one of my venues with everything I can edit. */
 export type VenueWithCourts = Venue & { courts: Court[] };
+
+// ─── Public browsing (no login) ──────────────────────────────────────────────
+
+/** Numbers computed from courts and reviews. Prices are paisa; null = nothing priced yet / no reviews. */
+type VenueStats = {
+  startingPricePaisa: number | null;
+  courtCount: number; // active courts only
+  averageRating: number | null; // 1 decimal
+  reviewCount: number;
+};
+
+/** A row of GET /api/venues: what a venue card shows. */
+export type PublicVenueSummary = VenueStats & {
+  id: string;
+  name: string;
+  slug: string;
+  area: string;
+  city: string;
+  images: string[];
+  amenities: string[];
+};
+
+export type Pagination = { page: number; limit: number; total: number; totalPages: number };
+
+export type PublicVenueList = { venues: PublicVenueSummary[]; pagination: Pagination };
+
+export type PublicCourt = {
+  id: string;
+  name: string;
+  type: CourtType;
+  surface: string;
+  slotDurationMinutes: number;
+  startingPricePaisa: number | null;
+};
+
+/** GET /api/venues/:slug. No ownerId/status/isActive: the API never sends those publicly. */
+export type PublicVenueDetail = VenueStats & {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  area: string;
+  city: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+  phone: string;
+  images: string[];
+  amenities: string[];
+  courts: PublicCourt[];
+};

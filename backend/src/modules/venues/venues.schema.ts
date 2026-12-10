@@ -70,3 +70,48 @@ export const updateVenueSchema = venueFieldsSchema
 
 export type CreateVenueInput = z.infer<typeof createVenueSchema>;
 export type UpdateVenueInput = z.infer<typeof updateVenueSchema>;
+
+// ─── Public browsing ─────────────────────────────────────────────────────────
+
+export const VENUE_SORTS = ['newest', 'price-asc', 'price-desc', 'name'] as const;
+export const DEFAULT_PAGE_SIZE = 12;
+const MAX_PAGE_SIZE = 50;
+
+// Query strings are always text, and an emptied filter arrives as "" (e.g. `?area=`).
+// Treat "" as "not given" so clearing a filter in the UI never causes a 400.
+function optionalQueryValue<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+}
+
+// Prices are in paisa, like everywhere else in the API (docs/CONVENTIONS.md: money).
+const pricePaisaQuerySchema = z.coerce.number().int().min(0, 'must be 0 or more');
+
+export const listPublicVenuesQuerySchema = z
+  .object({
+    search: optionalQueryValue(z.string().trim().max(100)),
+    area: optionalQueryValue(z.enum(VENUE_AREAS)),
+    minPrice: optionalQueryValue(pricePaisaQuerySchema),
+    maxPrice: optionalQueryValue(pricePaisaQuerySchema),
+    sort: optionalQueryValue(z.enum(VENUE_SORTS)).transform((sort) => sort ?? 'newest'),
+    page: optionalQueryValue(z.coerce.number().int().min(1, 'must be 1 or more')).transform(
+      (page) => page ?? 1,
+    ),
+    limit: optionalQueryValue(
+      z.coerce.number().int().min(1).max(MAX_PAGE_SIZE, `must be at most ${MAX_PAGE_SIZE}`),
+    ).transform((limit) => limit ?? DEFAULT_PAGE_SIZE),
+  })
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    { message: 'must not be less than minPrice', path: ['maxPrice'] },
+  );
+
+export type ListPublicVenuesQuery = z.infer<typeof listPublicVenuesQuerySchema>;
+export type VenueSort = (typeof VENUE_SORTS)[number];
+
+export const venueSlugParamsSchema = z.object({
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'must be a venue slug like "kalanki-futsal"')
+    .max(120),
+});

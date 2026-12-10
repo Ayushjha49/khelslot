@@ -1,5 +1,12 @@
 import { apiClient } from './api-client';
-import type { ApiSuccess, MyVenueSummary, Venue, VenueWithCourts } from './api-types';
+import type {
+  ApiSuccess,
+  MyVenueSummary,
+  PublicVenueDetail,
+  PublicVenueList,
+  Venue,
+  VenueWithCourts,
+} from './api-types';
 
 /** What an owner can set. status, slug and ownerId are always decided by the server. */
 export type VenueInput = {
@@ -47,4 +54,30 @@ export async function setVenueActive(venueId: string, isActive: boolean): Promis
 
 export async function deleteVenue(venueId: string): Promise<void> {
   await apiClient.delete(`/venues/${venueId}`);
+}
+
+// ─── Public browsing (no login) ──────────────────────────────────────────────
+
+/** Filters exactly as the API takes them (prices in paisa). Missing = no filter. */
+export type PublicVenueQuery = {
+  search?: string;
+  area?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: string;
+  page?: number;
+  limit?: number;
+};
+
+export async function listPublicVenues(query: PublicVenueQuery): Promise<PublicVenueList> {
+  // axios turns `params` into the query string and leaves out undefined values.
+  const response = await apiClient.get<ApiSuccess<PublicVenueList>>('/venues', { params: query });
+  return response.data.data;
+}
+
+export async function getPublicVenue(slug: string): Promise<PublicVenueDetail> {
+  const response = await apiClient.get<ApiSuccess<{ venue: PublicVenueDetail }>>(
+    `/venues/${encodeURIComponent(slug)}`,
+  );
+  return response.data.data.venue;
 }

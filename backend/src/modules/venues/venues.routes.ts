@@ -8,17 +8,31 @@ import {
   handleDeactivateVenue,
   handleDeleteVenue,
   handleGetMyVenue,
+  handleGetPublicVenue,
   handleListMyVenues,
+  handleListPublicVenues,
   handleReactivateVenue,
   handleUpdateVenue,
 } from './venues.controller.js';
-import { createVenueSchema, updateVenueSchema, venueIdParamsSchema } from './venues.schema.js';
+import {
+  createVenueSchema,
+  listPublicVenuesQuerySchema,
+  updateVenueSchema,
+  venueIdParamsSchema,
+  venueSlugParamsSchema,
+} from './venues.schema.js';
 
 // Role check only: "is this one of YOUR venues" happens in the service (getOwnedVenueOrThrow).
 const ownerOnly = [requireAuth, requireRole('OWNER')];
 
-/** Mounted at /api/venues. Guards are per route: public browsing routes will join this router. */
+/** Mounted at /api/venues. Guards are per route: the two GETs are public, the rest owner-only. */
 export const venuesRouter = Router();
+
+// Public browsing: no login. The service only ever returns approved, active venues.
+venuesRouter.get('/', validate({ query: listPublicVenuesQuerySchema }), handleListPublicVenues);
+// By slug, not id: readable, shareable URLs (/venues/kalanki-futsal). No clash with the owner
+// routes below: those use other methods (PATCH, DELETE, POST) on /:venueId.
+venuesRouter.get('/:slug', validate({ params: venueSlugParamsSchema }), handleGetPublicVenue);
 
 venuesRouter.post('/', ownerOnly, validate({ body: createVenueSchema }), handleCreateVenue);
 venuesRouter.patch(
