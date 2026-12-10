@@ -3,11 +3,15 @@
  *
  * The database stores UTC instants. The business runs on Asia/Kathmandu, which is UTC+05:45
  * all year (no daylight saving since 1986), so a fixed offset is exact, with no timezone library needed.
- * Stage 5 extends this file for slot generation.
+ *
+ * Why +05:45 matters: a quarter-hour offset breaks every shortcut. "18:00 in Kathmandu" is 12:15 UTC,
+ * so code that rounds to whole hours, or that runs on a server in UTC and calls `new Date().getDate()`,
+ * gets the wrong day between 00:00 and 05:45 Kathmandu time and the wrong slot times all day.
  */
 export const KATHMANDU_UTC_OFFSET_MINUTES = 5 * 60 + 45;
 
 const MS_PER_MINUTE = 60_000;
+export const MINUTES_PER_DAY = 24 * 60;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function parseDateAsUtcMidnight(date: string): number {
@@ -40,11 +44,29 @@ export function kathmanduDateTimeToUtc(date: string, minuteOfDay: number): Date 
   return new Date(utcMidnight + (minuteOfDay - KATHMANDU_UTC_OFFSET_MINUTES) * MS_PER_MINUTE);
 }
 
-export const MINUTES_PER_DAY = 24 * 60;
-
 /** 1020 → "17:00". For messages and display; storage stays in minutes since midnight. */
 export function formatMinuteOfDay(minuteOfDay: number): string {
   const hours = Math.floor(minuteOfDay / 60);
   const minutes = minuteOfDay % 60;
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+/**
+ * Weekday of a calendar date: 0 = Sunday … 6 = Saturday (same numbering as OperatingHours.dayOfWeek).
+ * A date has one weekday everywhere, so reading it at UTC midnight is safe.
+ */
+export function getDayOfWeek(date: string): number {
+  return new Date(parseDateAsUtcMidnight(date)).getUTCDay();
+}
+
+/**
+ * The UTC window covering one whole Kathmandu day: [00:00, 24:00) local time.
+ * Example: "2026-12-10" → 2026-12-09T18:15:00Z … 2026-12-10T18:15:00Z.
+ * Used to fetch "the bookings and blocks of that day" from the DB.
+ */
+export function getKathmanduDayWindow(date: string): { startsAt: Date; endsAt: Date } {
+  return {
+    startsAt: kathmanduDateTimeToUtc(date, 0),
+    endsAt: kathmanduDateTimeToUtc(date, MINUTES_PER_DAY),
+  };
 }
