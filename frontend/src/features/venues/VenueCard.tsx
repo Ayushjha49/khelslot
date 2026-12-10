@@ -7,14 +7,23 @@ import { VenueRating } from './VenueRating';
 
 const MAX_AMENITIES_SHOWN = 3;
 
+type VenueCardProps = {
+  venue: PublicVenueSummary;
+  /** Open the venue page on this Kathmandu date's slots (picked in the landing page search). */
+  date?: string;
+};
+
 /** One venue in the public list. The whole card is one link to the venue's page. */
-export function VenueCard({ venue }: { venue: PublicVenueSummary }) {
+export function VenueCard({ venue, date }: VenueCardProps) {
   const hiddenAmenities = venue.amenities.length - MAX_AMENITIES_SHOWN;
+  const href = date
+    ? `/venues/${venue.slug}?${new URLSearchParams({ date })}`
+    : `/venues/${venue.slug}`;
 
   return (
     <Link
-      to={`/venues/${venue.slug}`}
-      className="group block overflow-hidden rounded-lg border border-slate-200 bg-white hover:border-emerald-600 focus:ring-2 focus:ring-emerald-600/40 focus:outline-none"
+      to={href}
+      className="group block h-full overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-ink/30"
     >
       <VenueImage
         url={venue.images[0]}
@@ -23,37 +32,36 @@ export function VenueCard({ venue }: { venue: PublicVenueSummary }) {
         className="aspect-video w-full"
       />
       <div className="space-y-2 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="font-semibold text-slate-900 group-hover:text-emerald-700">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg leading-tight font-bold text-ink group-hover:text-accent-ink">
             {venue.name}
           </h2>
           {venue.startingPricePaisa !== null && (
-            <p className="shrink-0 text-right text-sm text-slate-600">
+            <p className="shrink-0 text-right text-sm text-muted">
               from{' '}
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-ink">
                 {formatRupees(venue.startingPricePaisa)}
               </span>
               /hr
             </p>
           )}
         </div>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           {venue.area}, {venue.city} · {venue.courtCount}{' '}
           {venue.courtCount === 1 ? 'court' : 'courts'}
         </p>
-        <VenueRating averageRating={venue.averageRating} reviewCount={venue.reviewCount} />
+        <div>
+          <VenueRating averageRating={venue.averageRating} reviewCount={venue.reviewCount} />
+        </div>
         {venue.amenities.length > 0 && (
-          <ul className="flex flex-wrap gap-1">
+          <ul className="flex flex-wrap gap-1.5">
             {venue.amenities.slice(0, MAX_AMENITIES_SHOWN).map((amenity) => (
-              <li
-                key={amenity}
-                className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
-              >
+              <li key={amenity} className="rounded-full bg-bg px-2.5 py-0.5 text-xs text-ink">
                 {amenity}
               </li>
             ))}
             {hiddenAmenities > 0 && (
-              <li className="px-1 py-0.5 text-xs text-slate-500">+{hiddenAmenities} more</li>
+              <li className="px-1 py-0.5 text-xs text-muted">+{hiddenAmenities} more</li>
             )}
           </ul>
         )}

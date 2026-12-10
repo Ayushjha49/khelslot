@@ -1,11 +1,15 @@
 import type { PublicVenueQuery } from '../../api/venues-api';
 import { formatRupees } from '../../lib/money';
+import { getBookableDates } from '../slots/slot-window';
 import { VENUE_AREAS } from './venue-options';
 
 /**
- * The venue list's filters live in the URL (?search=&area=&minPrice=&maxPrice=&sort=&page=), not in
+ * The venue list's filters live in the URL (?search=&area=&minPrice=&maxPrice=&sort=&page=&date=), not in
  * React state. So a refresh keeps them, the Back button undoes them, and a filtered list can be
  * shared as a link. The URL uses the API's own names and units (prices in paisa), so it maps 1:1.
+ *
+ * `date` is the one exception: it doesn't filter the list (the API has no date filter). It's the day
+ * picked in the landing page's search, carried along so each venue card opens that day's slots.
  */
 
 export const VENUES_PAGE_SIZE = 12;
@@ -35,6 +39,7 @@ export type VenueFilters = {
   maxPrice: number | null;
   sort: VenueSort;
   page: number;
+  date: string; // "" = none; a bookable Kathmandu date otherwise (passed on to venue pages)
 };
 
 function parsePositiveInt(value: string | null): number | null {
@@ -65,7 +70,13 @@ export function parseVenueFilters(params: URLSearchParams): VenueFilters {
       ? (sort as VenueSort)
       : DEFAULT_SORT,
     page: page !== null && page >= 1 ? page : 1,
+    date: parseBookableDate(params.get('date')),
   };
+}
+
+/** A date the slot grid can show (today … +13), or "" for anything else (old links, typos). */
+export function parseBookableDate(value: string | null): string {
+  return value !== null && getBookableDates().includes(value) ? value : '';
 }
 
 /** Filters → URL. Defaults are left out, so the plain list is just "/venues". */
@@ -77,6 +88,7 @@ export function toSearchParams(filters: VenueFilters): URLSearchParams {
   if (filters.maxPrice !== null) params.set('maxPrice', String(filters.maxPrice));
   if (filters.sort !== DEFAULT_SORT) params.set('sort', filters.sort);
   if (filters.page > 1) params.set('page', String(filters.page));
+  if (filters.date) params.set('date', filters.date);
   return params;
 }
 
