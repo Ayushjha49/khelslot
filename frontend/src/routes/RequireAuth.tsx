@@ -25,8 +25,11 @@ export function RequireAuth({ children, roles }: RequireAuthProps) {
   }
 
   if (!user) {
-    // Remember where they were going, so login can send them back there.
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    // Remember where they were going, query string included (e.g. Khalti's ?pidx=…), so login
+    // can send them back to exactly that page.
+    return (
+      <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
+    );
   }
 
   if (roles && !roles.includes(user.role)) {
