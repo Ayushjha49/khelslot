@@ -137,4 +137,5 @@ npm run typecheck                    # TypeScript, no output files
 cd backend && npm run test:db:setup   # once, and after every new migration: create khelslot_test + apply migrations
 cd backend && npm test                # run all tests once
 cd backend && npm run test:watch      # re-run tests on file changes
+cd backend && npm run demo:race       # show the double-booking race on a scratch table, with and without the constraint
 ```
