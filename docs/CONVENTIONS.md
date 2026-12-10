@@ -119,6 +119,7 @@ docker compose exec db psql -U khelslot -d khelslot   # SQL shell (\dt = list ta
 
 # database (Prisma 7: config in backend/prisma.config.ts, client generated into backend/src/generated/)
 cd backend && npm run db:migrate      # create/apply migrations + regenerate client (Prisma 7 no longer generates on migrate)
+cd backend && npx prisma migrate dev --name <name> && npm run db:generate   # same, naming the migration (`npm run db:migrate -- --name x` would pass --name to generate)
 cd backend && npm run db:generate     # regenerate client only (after pulling schema changes)
 cd backend && npm run db:seed         # wipe + reseed demo data (idempotent; password for all demo users: khelslot123)
 cd backend && npm run db:reset        # drop everything, re-apply migrations, regenerate, reseed
