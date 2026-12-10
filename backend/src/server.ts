@@ -1,9 +1,17 @@
 // Import env first: if config is invalid, the process exits before anything else runs.
 import { env } from './config/env.js';
+import { createServer } from 'node:http';
+
 import { app } from './app.js';
 import { startExpireHoldsJob } from './jobs/expire-holds.job.js';
+import { initSocketServer } from './lib/socket.js';
 
-app.listen(env.PORT, () => {
+// One HTTP server for both: Express answers normal requests, Socket.io takes over the
+// connections that ask to upgrade to a WebSocket. Same port, same CORS origin.
+const httpServer = createServer(app);
+initSocketServer(httpServer);
+
+httpServer.listen(env.PORT, () => {
   console.log(`API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
 });
 

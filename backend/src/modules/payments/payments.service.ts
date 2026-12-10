@@ -11,12 +11,14 @@ import {
 } from '../../lib/khalti.js';
 import { prisma } from '../../lib/prisma.js';
 import { isExclusionConstraintError } from '../../lib/prisma-errors.js';
+import { emitSlotUpdated, emitVenueBookingEvent } from '../../lib/socket.js';
 import { formatMinuteOfDay, getKathmanduDate, getKathmanduMinuteOfDay } from '../../lib/time.js';
 import { canTransition, getEffectiveStatus } from '../bookings/booking-status.js';
 import {
   bookingInclude,
   getOwnedBookingOrThrow,
   toBookingView,
+  toVenueBookingEvent,
 } from '../bookings/bookings.service.js';
 import { interpretKhaltiStatus } from './khalti-status.js';
 
@@ -177,17 +179,19 @@ export async function verifyKhaltiPayment(userId: string, pidx: string, now = ne
   const outcome = interpretKhaltiStatus(lookup.status);
   const raw = lookup.raw as Prisma.InputJsonValue;
 
+  // True only when THIS call moved the booking to CONFIRMED: the one moment worth announcing.
+  let didConfirm = false;
   try {
-    await prisma.$transaction(async (tx) => {
+    didConfirm = await prisma.$transaction(async (tx) => {
       const [locked] = await tx.$queryRaw<{ status: PaymentStatus }[]>`
         SELECT status FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`;
       // Another verify settled it while we were asking Khalti: keep its result.
-      if (locked?.status !== PaymentStatus.INITIATED) return;
+      if (locked?.status !== PaymentStatus.INITIATED) return false;
 
       if (outcome === 'UNSETTLED') {
         // Pending/Initiated/Refunded…: Khalti says "hold". Record what it said, change nothing.
         await tx.payment.update({ where: { id: payment.id }, data: { rawResponse: raw } });
-        return;
+        return false;
       }
       if (outcome !== 'PAID') {
         await tx.payment.update({
@@ -197,7 +201,7 @@ export async function verifyKhaltiPayment(userId: string, pidx: string, now = ne
             rawResponse: raw,
           },
         });
-        return;
+        return false;
       }
 
       // Paid. The amount must be exactly what we asked for; anything else is never accepted as
@@ -218,6 +222,7 @@ export async function verifyKhaltiPayment(userId: string, pidx: string, now = ne
           rawResponse: raw,
         },
       });
+      return isConfirmed;
     });
   } catch (error) {
     // Last line of defense: our own check said the slot was free, but the constraint disagreed.
@@ -233,7 +238,14 @@ export async function verifyKhaltiPayment(userId: string, pidx: string, now = ne
     });
   }
 
-  return getPaymentResult(payment.id, now);
+  const result = await getPaymentResult(payment.id, now);
+  // After the commit: the slot goes HELD → BOOKED for viewers (or EXPIRED → BOOKED for a late
+  // payment), and the owner hears about a new paid booking.
+  if (didConfirm) {
+    emitSlotUpdated(result.booking.court.id, result.booking.startsAt);
+    emitVenueBookingEvent('booking:confirmed', toVenueBookingEvent(result.booking));
+  }
+  return result;
 }
 
 /**

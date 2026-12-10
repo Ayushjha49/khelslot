@@ -2,6 +2,7 @@ import { BookingStatus, PaymentStatus, type Prisma } from '../../generated/prism
 import { AppError } from '../../lib/app-error.js';
 import { prisma } from '../../lib/prisma.js';
 import { isExclusionConstraintError } from '../../lib/prisma-errors.js';
+import { emitSlotUpdated, emitVenueBookingEvent } from '../../lib/socket.js';
 import { getKathmanduDate } from '../../lib/time.js';
 import { getCourtSlots } from '../slots/slots.service.js';
 import {
@@ -10,6 +11,7 @@ import {
   getHoldExpiresAt,
   MAX_ACTIVE_HOLDS_PER_PLAYER,
 } from './booking-status.js';
+import type { VenueBookingEvent } from '../realtime/realtime.types.js';
 import type { CreateBookingInput } from './bookings.schema.js';
 
 /** Name of the exclusion constraint in migration 20261210152608_add_booking_overlap_constraint. */
@@ -62,6 +64,19 @@ export function toBookingView(booking: BookingWithCourt, now: Date) {
 
 export type BookingView = ReturnType<typeof toBookingView>;
 
+/** The owner's view of a booking for a live notification: no player details. */
+export function toVenueBookingEvent(booking: BookingView): VenueBookingEvent {
+  return {
+    bookingId: booking.id,
+    venueId: booking.venue.id,
+    courtId: booking.court.id,
+    courtName: booking.court.name,
+    startsAt: booking.startsAt.toISOString(),
+    endsAt: booking.endsAt.toISOString(),
+    pricePaisa: booking.pricePaisa,
+  };
+}
+
 /**
  * Places a 10-minute hold on one slot for a player.
  *
@@ -97,8 +112,9 @@ export async function createBooking(
     throw new AppError(409, 'The venue has closed this slot', 'SLOT_UNAVAILABLE');
   }
 
+  let result: { booking: BookingView; isNew: boolean };
   try {
-    return await prisma.$transaction(async (tx) => {
+    result = await prisma.$transaction(async (tx) => {
       // 2. Row lock on the player: a second request from the same player waits here until this
       // transaction commits, then sees its result. Other players are not affected.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
@@ -164,6 +180,10 @@ export async function createBooking(
     if (isExclusionConstraintError(error, NO_OVERLAP_CONSTRAINT)) throw slotTakenError();
     throw error;
   }
+  // After the commit: a new hold turns the slot HELD for everyone watching this court and day.
+  // A retry (isNew false) changed nothing, so there is nothing to announce.
+  if (result.isNew) emitSlotUpdated(input.courtId, slot.startsAt);
+  return result;
 }
 
 /** Ownership for bookings (docs/CONVENTIONS.md): 404 if missing, 403 if someone else's. */
@@ -253,5 +273,11 @@ export async function cancelBooking(bookingId: string, userId: string, now = new
   if (count === 0) {
     throw new AppError(409, 'This booking just changed. Refresh and try again.', 'BOOKING_CHANGED');
   }
-  return getMyBooking(bookingId, userId, now);
+  const cancelled = await getMyBooking(bookingId, userId, now);
+  emitSlotUpdated(booking.courtId, booking.startsAt);
+  // A dropped hold is not the owner's business; a cancelled PAID booking is (and needs a refund).
+  if (booking.status === BookingStatus.CONFIRMED) {
+    emitVenueBookingEvent('booking:cancelled', toVenueBookingEvent(cancelled));
+  }
+  return cancelled;
 }

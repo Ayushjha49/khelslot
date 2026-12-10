@@ -10,6 +10,7 @@ import {
   type RegisterInput,
   registerAccount,
 } from '../../api/auth-api';
+import { reconnectSocket } from '../../lib/socket';
 import { AuthContext, type AuthContextValue } from './auth-context';
 
 // One state value instead of separate `user` + `isLoading`: "loading AND logged in" can't exist.
@@ -46,6 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
     [queryClient],
   );
+
+  // Who the live connection speaks for is fixed at connect time: after a login or logout,
+  // reconnect so it matches (an owner's venue rooms need the owner's token, a guest must lose them).
+  const userId = state.status === 'authenticated' ? state.user.id : null;
+  useEffect(() => {
+    if (state.status !== 'loading') reconnectSocket();
+  }, [state.status, userId]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

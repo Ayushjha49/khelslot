@@ -4,14 +4,12 @@ import { initiateKhaltiPayment, KhaltiError, lookupKhaltiPayment } from './khalt
 
 // .env.test: KHALTI_SECRET_KEY=test-only-khalti-secret-key, KHALTI_BASE_URL=https://khalti.test/api/v2
 function stubFetch(status: number, body: unknown) {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(JSON.stringify(body), {
-        status,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    );
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }

@@ -211,3 +211,19 @@ export type PaymentVerification = {
   };
   booking: Booking;
 };
+
+// ─── Real-time (Socket.io) ─── mirrors backend/src/modules/realtime/realtime.types.ts
+
+/** "Slots on this court on this Kathmandu date changed": refetch them. */
+export type SlotUpdatedEvent = { courtId: string; date: string };
+
+/** A booking at one of the owner's venues, as the owner's toast shows it. */
+export type VenueBookingEvent = {
+  bookingId: string;
+  venueId: string;
+  courtId: string;
+  courtName: string;
+  startsAt: string;
+  endsAt: string;
+  pricePaisa: number;
+};

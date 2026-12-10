@@ -93,7 +93,7 @@ Controllers never call Prisma directly. Services never touch `req`/`res`.
 | API routes | `/api` prefix, plural kebab-case nouns, `:camelCase` params; non-CRUD action as a sub-path; the caller's own resources under `/api/me/` | `GET /api/courts/:courtId/slots`, `POST /api/bookings/:id/cancel`, `GET /api/me/venues` |
 | Controller functions | `handle` + action, so they never clash with the service function they call | `handleCreateVenue` → `createVenue()` |
 | Query params & JSON keys | camelCase | `?minPrice=120000`, `{ "startsAt": "..." }` |
-| Socket.io events | `entity:pastTenseAction` | `slot:updated` |
+| Socket.io events | server → client: `entity:pastTenseAction`; client → server commands: `entity:verb`; rooms `entity:<id>[:<more>]` | `slot:updated`, `court:join`, room `court:<courtId>:<date>` |
 | Env vars | UPPER_SNAKE_CASE; frontend ones need the `VITE_` prefix | `DATABASE_URL`, `VITE_API_URL` |
 | Tests | file under test + `.test.ts`, next to it | `slots.service.test.ts` |
 | Git branches | `<type>/<short-kebab-description>`, type = Conventional Commit type | `feat/stage-2-auth`, `fix/slot-timezone` |

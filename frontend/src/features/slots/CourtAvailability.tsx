@@ -5,6 +5,7 @@ import type { PublicCourt, Slot } from '../../api/api-types';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { useCourtSlots } from '../../hooks/useCourtSlots';
+import { useLiveCourtSlots } from '../../hooks/useLiveCourtSlots';
 import { formatLongDate } from '../../lib/kathmandu-date';
 import { BookingSummary } from '../bookings/BookingSummary';
 import { DateStrip } from './DateStrip';
@@ -32,6 +33,8 @@ export function CourtAvailability({ courts }: { courts: PublicCourt[] }) {
     selectedCourt.id,
     selectedDate,
   );
+  // Someone else books, cancels or lets a hold lapse → this grid refetches within a moment.
+  useLiveCourtSlots(selectedCourt.id, selectedDate);
 
   // Only an AVAILABLE slot of the day on screen counts: once the grid refreshes and shows it
   // taken, the summary disappears by itself.
