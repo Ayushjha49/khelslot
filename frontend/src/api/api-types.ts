@@ -152,3 +152,30 @@ export type CourtSlots = {
   date: string;
   slots: Slot[];
 };
+
+// ─── Bookings ────────────────────────────────────────────────────────────────
+
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+
+/**
+ * A booking as the API returns it. `status` is the status right now (a lapsed hold already reads
+ * EXPIRED) and `canCancel` applies the backend's cancellation rule, so the UI never re-implements it.
+ */
+export type Booking = {
+  id: string;
+  courtId: string;
+  startsAt: string;
+  endsAt: string;
+  pricePaisa: number;
+  status: BookingStatus;
+  source: 'ONLINE' | 'WALK_IN';
+  holdExpiresAt: string | null; // set while PENDING: pay before this or the slot is released
+  createdAt: string;
+  updatedAt: string;
+  canCancel: boolean;
+  court: { id: string; name: string };
+  venue: { id: string; name: string; slug: string; area: string; address: string };
+};
+
+/** GET /api/me/bookings. */
+export type MyBookings = { upcoming: Booking[]; past: Booking[] };

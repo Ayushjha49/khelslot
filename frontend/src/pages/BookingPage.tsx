@@ -1,0 +1,105 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+
+import { getApiErrorMessage } from '../api/api-client';
+import { Button } from '../components/Button';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { myBookingKey } from '../features/bookings/booking-query-keys';
+import { BookingStatusBadge } from '../features/bookings/BookingStatusBadge';
+import { HoldCountdown } from '../features/bookings/HoldCountdown';
+import { useBooking } from '../hooks/useBooking';
+import { useCancelBooking } from '../hooks/useCancelBooking';
+import { formatKathmanduTimeRange } from '../lib/kathmandu-date';
+import { formatRupees } from '../lib/money';
+
+/**
+ * One booking. Right after "Hold this slot" the player lands here: a countdown for the hold, the
+ * payment step (Khalti comes next), and a way to let the slot go.
+ */
+export function BookingPage() {
+  const { bookingId = '' } = useParams();
+  const queryClient = useQueryClient();
+  const { data: booking, isPending, error } = useBooking(bookingId);
+  const cancel = useCancelBooking();
+
+  if (isPending) return <p className="text-slate-500">Loading booking…</p>;
+  if (error) return <ErrorMessage message={getApiErrorMessage(error)} />;
+
+  // Set only while the hold runs; the API reports a lapsed hold as EXPIRED.
+  const holdExpiresAt = booking.status === 'PENDING' ? booking.holdExpiresAt : null;
+  const isHeld = holdExpiresAt !== null;
+
+  function handleCancel() {
+    const question = isHeld
+      ? 'Release this slot? Someone else will be able to book it.'
+      : 'Cancel this booking?';
+    if (window.confirm(question)) cancel.mutate(bookingId);
+  }
+
+  return (
+    <div className="mx-auto max-w-lg space-y-6">
+      <Link to="/bookings" className="text-sm text-emerald-700 underline">
+        ← My bookings
+      </Link>
+
+      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h1 className="text-xl font-bold text-slate-900">{booking.venue.name}</h1>
+          <BookingStatusBadge status={booking.status} />
+        </div>
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <dt className="text-slate-500">Court</dt>
+          <dd>{booking.court.name}</dd>
+          <dt className="text-slate-500">When</dt>
+          <dd>{formatKathmanduTimeRange(booking.startsAt, booking.endsAt)}</dd>
+          <dt className="text-slate-500">Where</dt>
+          <dd>{booking.venue.address}</dd>
+          <dt className="text-slate-500">Price</dt>
+          <dd className="font-semibold">{formatRupees(booking.pricePaisa)}</dd>
+        </dl>
+
+        {holdExpiresAt && (
+          <div className="space-y-3 rounded-md bg-amber-50 p-4">
+            <HoldCountdown
+              holdExpiresAt={holdExpiresAt}
+              // The server has the final word: refetch, and it reports EXPIRED.
+              onExpire={() =>
+                void queryClient.invalidateQueries({ queryKey: myBookingKey(booking.id) })
+              }
+            />
+            {/* Online payment is the next step of the project; until then the hold just runs out. */}
+            <Button disabled title="Online payment is coming soon">
+              Pay with Khalti (coming soon)
+            </Button>
+          </div>
+        )}
+
+        {booking.status === 'EXPIRED' && (
+          <p className="text-sm text-slate-600">
+            The 10-minute hold ran out, so the slot was released.{' '}
+            <Link
+              to={`/venues/${booking.venue.slug}?court=${booking.court.id}`}
+              className="text-emerald-700 underline"
+            >
+              Book again
+            </Link>
+          </p>
+        )}
+
+        {cancel.error && <ErrorMessage message={getApiErrorMessage(cancel.error)} />}
+
+        {booking.canCancel && (
+          <Button variant="danger" onClick={handleCancel} disabled={cancel.isPending}>
+            {cancel.isPending ? 'Cancelling…' : isHeld ? 'Release slot' : 'Cancel booking'}
+          </Button>
+        )}
+        {booking.status === 'CONFIRMED' && !booking.canCancel && (
+          <p className="text-xs text-slate-500">
+            Online cancellation closes 6 hours before the game. Please call the venue.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

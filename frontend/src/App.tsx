@@ -2,9 +2,11 @@ import { Outlet, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
 import { AccountPage } from './pages/AccountPage';
+import { BookingPage } from './pages/BookingPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { ManageVenuePage } from './pages/ManageVenuePage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NewVenuePage } from './pages/NewVenuePage';
 import { OwnerHomePage } from './pages/OwnerHomePage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -30,6 +32,18 @@ export function App() {
             </RequireAuth>
           }
         />
+        {/* The player's bookings: one guard for the list and each booking's page. */}
+        <Route
+          path="bookings"
+          element={
+            <RequireAuth roles={['PLAYER']}>
+              <Outlet />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<MyBookingsPage />} />
+          <Route path=":bookingId" element={<BookingPage />} />
+        </Route>
         {/* One guard for the whole owner area; the pages render in <Outlet />. */}
         <Route
           path="owner"

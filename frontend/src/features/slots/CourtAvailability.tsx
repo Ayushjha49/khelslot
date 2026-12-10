@@ -1,11 +1,12 @@
 import { useSearchParams } from 'react-router';
 
 import { getApiErrorMessage } from '../../api/api-client';
-import type { PublicCourt } from '../../api/api-types';
+import type { PublicCourt, Slot } from '../../api/api-types';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { useCourtSlots } from '../../hooks/useCourtSlots';
 import { formatLongDate } from '../../lib/kathmandu-date';
+import { BookingSummary } from '../bookings/BookingSummary';
 import { DateStrip } from './DateStrip';
 import { SlotGrid } from './SlotGrid';
 import { SlotGridSkeleton } from './SlotGridSkeleton';
@@ -13,9 +14,10 @@ import { SlotLegend } from './SlotLegend';
 import { getBookableDates } from './slot-window';
 
 /**
- * Court picker + date strip + slot grid. The chosen court and date live in the URL
- * (?court=…&date=…) like the venue filters, so a refresh or a shared link shows the same day.
- * Values that aren't valid any more (yesterday's date, a removed court) fall back to the first.
+ * Court picker + date strip + slot grid + booking summary. The chosen court, date and slot live in
+ * the URL (?court=…&date=…&slot=…) like the venue filters, so a refresh, a shared link or the trip
+ * through the login page comes back to the same choice. Values that aren't valid any more
+ * (yesterday's date, a removed court, a slot someone else took) fall back to the first / none.
  */
 export function CourtAvailability({ courts }: { courts: PublicCourt[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,9 +33,18 @@ export function CourtAvailability({ courts }: { courts: PublicCourt[] }) {
     selectedDate,
   );
 
-  function select(courtId: string, date: string) {
+  // Only an AVAILABLE slot of the day on screen counts: once the grid refreshes and shows it
+  // taken, the summary disappears by itself.
+  const slotParam = searchParams.get('slot');
+  const selectedSlot = isPlaceholderData
+    ? undefined
+    : data?.slots.find((slot) => slot.startsAt === slotParam && slot.status === 'AVAILABLE');
+
+  function select(courtId: string, date: string, slot?: Slot) {
     // replace: picking dates shouldn't fill the Back button's history.
-    setSearchParams({ court: courtId, date }, { replace: true, preventScrollReset: true });
+    const params: Record<string, string> = { court: courtId, date };
+    if (slot) params.slot = slot.startsAt;
+    setSearchParams(params, { replace: true, preventScrollReset: true });
   }
 
   return (
@@ -81,8 +92,20 @@ export function CourtAvailability({ courts }: { courts: PublicCourt[] }) {
         </p>
       ) : (
         <div className={isPlaceholderData ? 'opacity-60 transition-opacity' : ''}>
-          <SlotGrid slots={data.slots} />
+          <SlotGrid
+            slots={data.slots}
+            selectedStartsAt={selectedSlot?.startsAt ?? null}
+            onSlotSelect={(slot) => select(selectedCourt.id, selectedDate, slot)}
+          />
         </div>
+      )}
+      {selectedSlot && (
+        <BookingSummary
+          courtId={selectedCourt.id}
+          courtName={selectedCourt.name}
+          slot={selectedSlot}
+          onClose={() => select(selectedCourt.id, selectedDate)}
+        />
       )}
       <p className="text-xs text-slate-500">All times are Nepal time.</p>
     </div>
