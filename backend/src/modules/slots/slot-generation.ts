@@ -111,7 +111,7 @@ function isBookedStatus(status: BookingStatus): boolean {
 
 /**
  * A hold counts only while it runs. The cron job that flips expired holds to EXPIRED runs once a
- * minute (Stage 6), so in between a PENDING row can already be past its expiry: checking the time
+ * minute (jobs/expire-holds.job.ts), so in between a PENDING row can already be past its expiry: checking the time
  * here frees the slot at the exact second, without waiting for the job.
  */
 function isActiveHold(

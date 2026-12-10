@@ -30,6 +30,11 @@ export function AppHeader() {
           {status !== 'loading' &&
             (user ? (
               <>
+                {user.role === 'PLAYER' && (
+                  <NavLink to="/bookings" className={navLinkClass}>
+                    My bookings
+                  </NavLink>
+                )}
                 {user.role === 'OWNER' && (
                   <NavLink to="/owner" className={navLinkClass}>
                     Owner area

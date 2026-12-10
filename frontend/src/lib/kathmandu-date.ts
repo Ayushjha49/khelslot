@@ -53,3 +53,9 @@ export function formatDateChip(date: string): { weekday: string; dayMonth: strin
 export function formatLongDate(date: string): string {
   return longDateFormatter.format(new Date(`${date}T00:00:00Z`));
 }
+
+/** Two instants as one Kathmandu line: "Monday, December 14 · 6:00 PM – 7:00 PM". */
+export function formatKathmanduTimeRange(startsAt: string, endsAt: string): string {
+  const date = getKathmanduToday(new Date(startsAt)); // the Kathmandu calendar date of the start
+  return `${formatLongDate(date)} · ${formatKathmanduTime(startsAt)} – ${formatKathmanduTime(endsAt)}`;
+}

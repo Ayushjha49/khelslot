@@ -242,7 +242,8 @@ model Booking {
   review   Review?
 
   // "Bookings of court X on date Y" is the most frequent query (slot engine).
-  // The double-booking exclusion constraint comes in Stage 6.
+  // Not visible here: the `bookings_no_overlap` exclusion constraint (raw SQL migration
+  // 20261210152608) refuses two PENDING/CONFIRMED bookings overlapping on one court.
   @@index([courtId, startsAt])
   @@index([userId])
   @@map("bookings")

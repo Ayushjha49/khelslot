@@ -88,3 +88,26 @@ export async function createPublicTestVenue(ownerId: string, options: PublicTest
     include: { courts: true },
   });
 }
+
+/** Price of every slot on a bookable test court. */
+export const BOOKABLE_COURT_PRICE_PAISA = 150000;
+
+/**
+ * A court players can book: approved, active venue, open 06:00–22:00 every day in 60-minute
+ * slots at BOOKABLE_COURT_PRICE_PAISA.
+ */
+export async function createBookableTestCourt(ownerId: string) {
+  const venue = await createPublicTestVenue(ownerId, {
+    courtPricesPaisa: [BOOKABLE_COURT_PRICE_PAISA],
+  });
+  const court = venue.courts[0]!;
+  await prisma.operatingHours.createMany({
+    data: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+      courtId: court.id,
+      dayOfWeek,
+      openMinute: 360,
+      closeMinute: 1320,
+    })),
+  });
+  return { venue, court };
+}
