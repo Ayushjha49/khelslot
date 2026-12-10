@@ -10,6 +10,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { paisaToRupees, rupeesToPaisa } from '../../lib/money';
 import { DAY_NAMES, formatMinuteOfDay, TIME_OPTIONS } from '../../lib/time-of-day';
 import { MY_VENUES_KEY } from '../venues/venue-query-keys';
+import { DEFAULT_PRICE_RUPEES, getDefaultDayHours } from './default-schedule';
 import { type ScheduleFormValues, scheduleFormSchema } from './court-schemas';
 
 const TIME_SELECT_OPTIONS = TIME_OPTIONS.map((minute) => ({
@@ -22,20 +23,29 @@ const PRICE_DAY_OPTIONS = [
   ...DAY_NAMES.map((day, index) => ({ value: String(index), label: day })),
 ];
 
-// A sensible start for a court with no schedule yet: open daily 06:00–22:00 at one price.
-const DEFAULT_OPEN = String(6 * 60);
-const DEFAULT_CLOSE = String(22 * 60);
+/** The court's default day as form strings (selects hold strings). */
+function getDefaultDayStrings(court: Court) {
+  const { openMinute, closeMinute } = getDefaultDayHours(court.slotDurationMinutes);
+  return { open: String(openMinute), close: String(closeMinute) };
+}
 
 function toFormValues(court: Court): ScheduleFormValues {
+  const defaultDay = getDefaultDayStrings(court);
   if (court.operatingHours.length === 0) {
     return {
       days: DAY_NAMES.map(() => ({
         isOpen: true,
-        openMinute: DEFAULT_OPEN,
-        closeMinute: DEFAULT_CLOSE,
+        openMinute: defaultDay.open,
+        closeMinute: defaultDay.close,
       })),
       prices: [
-        { day: 'all', startMinute: DEFAULT_OPEN, endMinute: DEFAULT_CLOSE, priceRupees: '1200' },
+        // One "Every day" price covering the whole default day: valid from the start.
+        {
+          day: 'all',
+          startMinute: defaultDay.open,
+          endMinute: defaultDay.close,
+          priceRupees: DEFAULT_PRICE_RUPEES,
+        },
       ],
     };
   }
@@ -48,7 +58,7 @@ function toFormValues(court: Court): ScheduleFormValues {
             openMinute: String(hours.openMinute),
             closeMinute: String(hours.closeMinute),
           }
-        : { isOpen: false, openMinute: DEFAULT_OPEN, closeMinute: DEFAULT_CLOSE };
+        : { isOpen: false, openMinute: defaultDay.open, closeMinute: defaultDay.close };
     }),
     prices: court.pricingRules.map((rule) => ({
       day: rule.dayOfWeek === null ? 'all' : String(rule.dayOfWeek),
@@ -221,8 +231,8 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
           onClick={() =>
             append({
               day: 'all',
-              startMinute: DEFAULT_OPEN,
-              endMinute: DEFAULT_CLOSE,
+              startMinute: getDefaultDayStrings(court).open,
+              endMinute: getDefaultDayStrings(court).close,
               priceRupees: '',
             })
           }
