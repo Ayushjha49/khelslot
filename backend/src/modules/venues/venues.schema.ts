@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+import { VENUE_AMENITIES, VENUE_AREAS, VENUE_CITIES } from './venues.constants.js';
+
+export const venueIdParamsSchema = z.object({
+  venueId: z.uuid('must be a valid venue id'),
+});
+
+const venueFieldsSchema = z.object({
+  name: z.string().trim().min(3, 'must be at least 3 characters').max(80),
+  description: z.string().trim().min(20, 'must be at least 20 characters').max(2000),
+  area: z.enum(VENUE_AREAS),
+  city: z.enum(VENUE_CITIES),
+  address: z.string().trim().min(5, 'must be at least 5 characters').max(200),
+  // Venues often list a landline (01-xxxxxxx in the valley) rather than a mobile.
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(0\d{8}|9\d{9})$/, 'must be a 9-digit landline (01…) or a 10-digit mobile (9…)'),
+  // Both or neither: a pin with only a latitude is meaningless (checked below).
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
+  // A Set removes duplicates, so ["Parking", "Parking"] is stored once.
+  amenities: z.array(z.enum(VENUE_AMENITIES)).transform((amenities) => [...new Set(amenities)]),
+});
+
+// The two optional coordinates must come together (both set, or both null/missing).
+function hasBothCoordinatesOrNeither(values: { lat?: number | null; lng?: number | null }) {
+  return (values.lat == null) === (values.lng == null);
+}
+const coordinatesMessage = { message: 'lat and lng must be given together', path: ['lng'] };
+
+// Owners never send `status`, `slug` or `ownerId`: the server sets those. Zod drops unknown keys,
+// so a client sending `{ "status": "APPROVED" }` simply has it ignored.
+export const createVenueSchema = venueFieldsSchema
+  // The default lives here, not on the shared field: Zod 4 applies defaults even inside
+  // .partial(), so a PATCH without `amenities` would silently wipe them.
+  .extend({ amenities: venueFieldsSchema.shape.amenities.default([]) })
+  .refine(hasBothCoordinatesOrNeither, coordinatesMessage);
+
+// PATCH: every field optional, but at least one must be sent.
+export const updateVenueSchema = venueFieldsSchema
+  .partial()
+  .refine((values) => Object.keys(values).length > 0, { message: 'send at least one field' })
+  .refine(hasBothCoordinatesOrNeither, coordinatesMessage);
+
+export type CreateVenueInput = z.infer<typeof createVenueSchema>;
+export type UpdateVenueInput = z.infer<typeof updateVenueSchema>;
