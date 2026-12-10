@@ -12,7 +12,10 @@
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force && prisma generate && prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:db:setup": "docker compose exec -T db sh -c 'createdb -U khelslot khelslot_test 2>/dev/null || echo \"khelslot_test already exists\"' && node --env-file=.env.test node_modules/.bin/prisma migrate deploy"
   },
   "type": "module",
   "private": true,

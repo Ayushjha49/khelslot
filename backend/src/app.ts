@@ -4,6 +4,7 @@ import express from 'express';
 
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 // Builds the app without starting it, so tests (Supertest) can import `app` directly.
@@ -16,6 +17,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use('/api/health', healthRouter);
+app.use('/api/auth', authRouter);
 
 // Order matters: these two run only if no router above handled the request (or one threw).
 app.use(notFoundHandler);

@@ -11,8 +11,12 @@ export default defineConfig(
   {
     languageOptions: { globals: globals.node },
     rules: {
-      // Allow intentionally unused params like `_req` (Express handlers often need the position).
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // Allow intentionally unused params like `_req` (Express handlers often need the position),
+      // and `const { secret, ...rest } = obj` used to drop a field from an object.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
     },
   },
   // Must stay last: turns off any rule that would conflict with Prettier's formatting.

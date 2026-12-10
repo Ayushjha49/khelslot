@@ -10,6 +10,8 @@ build/
 .env
 .env.*
 !.env.example
+# Test-only values (throwaway local DB + fake secret), committed so `npm test` works out of the box
+!.env.test
 
 # logs
 *.log
