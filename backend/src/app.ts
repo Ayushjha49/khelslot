@@ -5,6 +5,7 @@ import express from 'express';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { courtsRouter, venueCourtsRouter } from './modules/courts/courts.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { myVenuesRouter, venuesRouter } from './modules/venues/venues.routes.js';
 
@@ -19,7 +20,9 @@ app.use(cookieParser());
 
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/venues/:venueId/courts', venueCourtsRouter);
 app.use('/api/venues', venuesRouter);
+app.use('/api/courts', courtsRouter);
 app.use('/api/me/venues', myVenuesRouter);
 
 // Order matters: these two run only if no router above handled the request (or one threw).

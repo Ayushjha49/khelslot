@@ -39,3 +39,12 @@ export function kathmanduDateTimeToUtc(date: string, minuteOfDay: number): Date 
   const utcMidnight = parseDateAsUtcMidnight(date);
   return new Date(utcMidnight + (minuteOfDay - KATHMANDU_UTC_OFFSET_MINUTES) * MS_PER_MINUTE);
 }
+
+export const MINUTES_PER_DAY = 24 * 60;
+
+/** 1020 → "17:00". For messages and display; storage stays in minutes since midnight. */
+export function formatMinuteOfDay(minuteOfDay: number): string {
+  const hours = Math.floor(minuteOfDay / 60);
+  const minutes = minuteOfDay % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}

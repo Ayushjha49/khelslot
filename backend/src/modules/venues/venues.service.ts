@@ -1,6 +1,7 @@
-import { Prisma, type Venue } from '../../generated/prisma/client.js';
+import type { Venue } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
 import { prisma } from '../../lib/prisma.js';
+import { isUniqueConstraintError } from '../../lib/prisma-errors.js';
 import { slugify } from '../../lib/slugify.js';
 import type { CreateVenueInput, UpdateVenueInput } from './venues.schema.js';
 
@@ -38,9 +39,7 @@ export async function createVenue(ownerId: string, input: CreateVenueInput): Pro
       // owner sends can change it. Only an admin approves.
       return await prisma.venue.create({ data: { ...input, ownerId, slug } });
     } catch (error) {
-      const isSlugTaken =
-        error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-      if (!isSlugTaken || attempt === MAX_SLUG_ATTEMPTS) throw error;
+      if (!isUniqueConstraintError(error) || attempt === MAX_SLUG_ATTEMPTS) throw error;
     }
   }
   // Unreachable: the loop either returns or throws. TypeScript can't see that.

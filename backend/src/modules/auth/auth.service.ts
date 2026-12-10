@@ -1,9 +1,10 @@
 import bcrypt from 'bcrypt';
 
 import { env } from '../../config/env.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
 import { prisma } from '../../lib/prisma.js';
+import { isUniqueConstraintError } from '../../lib/prisma-errors.js';
 import type { LoginInput, RegisterInput } from './auth.schema.js';
 import { generateRefreshToken, hashToken, signAccessToken } from './auth.tokens.js';
 
@@ -52,9 +53,8 @@ export async function registerUser(input: RegisterInput): Promise<AuthSession> {
     });
     return await createSession(user);
   } catch (error) {
-    // Let the unique index decide instead of "findUnique, then create": two simultaneous signups
-    // with the same email would both pass the find. P2002 = unique constraint violated.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    // The unique index on email decides (see isUniqueConstraintError for why).
+    if (isUniqueConstraintError(error)) {
       throw new AppError(409, 'This email is already registered', 'EMAIL_TAKEN');
     }
     throw error;
