@@ -1,0 +1,11 @@
+{
+  // Production build: compile only src/ into dist/ (seed and Prisma config are dev tools).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": true,
+    "noEmit": false
+  },
+  "include": ["src"]
+}

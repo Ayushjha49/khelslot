@@ -1,0 +1,283 @@
+// KhelSlot database schema.
+// Conventions (docs/CONVENTIONS.md): PascalCase singular models, camelCase fields,
+// snake_case plural tables via @@map, snake_case columns via @map.
+// All timestamps are UTC `timestamptz`. All money is Int paisa (Rs. 1500 = 150000).
+
+generator client {
+  provider = "prisma-client"
+  // Generated inside src/ so `tsc` compiles it along with our code. Git-ignored: it's rebuilt by `prisma generate`.
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7: the connection URL lives in prisma.config.ts, not here.
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  PLAYER
+  OWNER
+  ADMIN
+
+  @@map("role")
+}
+
+enum VenueStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+
+  @@map("venue_status")
+}
+
+// Enum values can't start with a digit, so "5A_SIDE" becomes FIVE_A_SIDE.
+enum CourtType {
+  FIVE_A_SIDE
+  SEVEN_A_SIDE
+
+  @@map("court_type")
+}
+
+enum BookingStatus {
+  PENDING // a 10-minute hold while the player pays
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+
+  @@map("booking_status")
+}
+
+enum BookingSource {
+  ONLINE
+  WALK_IN
+
+  @@map("booking_source")
+}
+
+enum PaymentProvider {
+  KHALTI
+
+  @@map("payment_provider")
+}
+
+// Revisit against the official Khalti docs in Stage 7.
+enum PaymentStatus {
+  INITIATED
+  COMPLETED
+  FAILED
+  CANCELLED
+
+  @@map("payment_status")
+}
+
+// ─── Users & auth ────────────────────────────────────────────────────────────
+
+// One table for every person; `role` decides what they can do.
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique // stored lowercased by the app, so "Sita@x.com" can't register twice
+  phone        String
+  passwordHash String   @map("password_hash")
+  role         Role     @default(PLAYER)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  venues        Venue[]
+  bookings      Booking[]
+  reviews       Review[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+// We store only a hash of the token: a leaked DB dump must not let anyone log in.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  // Tokens are worthless without their user, so they go with it.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ─── Venues & courts ─────────────────────────────────────────────────────────
+
+model Venue {
+  id          String      @id @default(uuid()) @db.Uuid
+  ownerId     String      @map("owner_id") @db.Uuid
+  name        String
+  slug        String      @unique // URL-friendly name: /venues/baneshwor-futsal
+  description String
+  area        String // neighbourhood used for filtering, e.g. "Baneshwor"
+  city        String
+  address     String
+  // Float is fine for coordinates (not money): float64 is precise to well under a metre.
+  lat         Float?
+  lng         Float?
+  phone       String
+  images      String[]    @default([])
+  amenities   String[]    @default([])
+  status      VenueStatus @default(PENDING_APPROVAL)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Restrict: deleting an owner must not silently delete their business.
+  owner   User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  courts  Court[]
+  reviews Review[]
+
+  // Public listing always filters by status (APPROVED), usually also by area.
+  @@index([status, area])
+  @@index([ownerId])
+  @@map("venues")
+}
+
+model Court {
+  id                  String    @id @default(uuid()) @db.Uuid
+  venueId             String    @map("venue_id") @db.Uuid
+  name                String // "Court A"
+  type                CourtType
+  surface             String // "Artificial turf"
+  // Courts with booking history are deactivated, never deleted.
+  isActive            Boolean   @default(true) @map("is_active")
+  slotDurationMinutes Int       @default(60) @map("slot_duration_minutes")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  // Cascade: a court is part of its venue. (Bookings below still Restrict, so a venue
+  // with booking history can't actually be deleted. That's intended.)
+  venue          Venue            @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  operatingHours OperatingHours[]
+  pricingRules   PricingRule[]
+  bookings       Booking[]
+  blocks         Block[]
+
+  // No two "Court A"s in one venue. Also serves as the index for "courts of venue X".
+  @@unique([venueId, name])
+  @@map("courts")
+}
+
+// One row per court per open weekday. No row for a weekday = closed that day.
+// Times are minutes since midnight in Kathmandu time: 06:00 = 360, 22:00 = 1320.
+model OperatingHours {
+  id          String @id @default(uuid()) @db.Uuid
+  courtId     String @map("court_id") @db.Uuid
+  dayOfWeek   Int    @map("day_of_week") // 0 = Sunday … 6 = Saturday (same as JS Date.getDay())
+  openMinute  Int    @map("open_minute")
+  closeMinute Int    @map("close_minute")
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@unique([courtId, dayOfWeek])
+  @@map("operating_hours")
+}
+
+// Price for slots starting inside [startMinute, endMinute) local time.
+// dayOfWeek = null means "every day"; a value means "only that weekday".
+model PricingRule {
+  id          String @id @default(uuid()) @db.Uuid
+  courtId     String @map("court_id") @db.Uuid
+  dayOfWeek   Int?   @map("day_of_week")
+  startMinute Int    @map("start_minute")
+  endMinute   Int    @map("end_minute")
+  pricePaisa  Int    @map("price_paisa")
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([courtId])
+  @@map("pricing_rules")
+}
+
+// Owner-made unavailable period (maintenance, private event). Slots inside it can't be booked.
+model Block {
+  id        String   @id @default(uuid()) @db.Uuid
+  courtId   String   @map("court_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz
+  endsAt    DateTime @map("ends_at") @db.Timestamptz
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([courtId, startsAt])
+  @@map("blocks")
+}
+
+// ─── Bookings & payments ─────────────────────────────────────────────────────
+
+model Booking {
+  id            String        @id @default(uuid()) @db.Uuid
+  courtId       String        @map("court_id") @db.Uuid
+  // Null for walk-ins (phone/front-desk customers without an account).
+  userId        String?       @map("user_id") @db.Uuid
+  startsAt      DateTime      @map("starts_at") @db.Timestamptz
+  endsAt        DateTime      @map("ends_at") @db.Timestamptz
+  // Copied at booking time, so later price changes don't rewrite history.
+  pricePaisa    Int           @map("price_paisa")
+  status        BookingStatus @default(PENDING)
+  source        BookingSource @default(ONLINE)
+  holdExpiresAt DateTime?     @map("hold_expires_at") @db.Timestamptz
+  customerName  String?       @map("customer_name") // walk-ins only
+  customerPhone String?       @map("customer_phone") // walk-ins only
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Restrict: bookings are money history; never delete them as a side effect.
+  court    Court     @relation(fields: [courtId], references: [id], onDelete: Restrict)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments Payment[]
+  review   Review?
+
+  // "Bookings of court X on date Y" is the most frequent query (slot engine).
+  // The double-booking exclusion constraint comes in Stage 6.
+  @@index([courtId, startsAt])
+  @@index([userId])
+  @@map("bookings")
+}
+
+// One booking can have several payment attempts (first failed, second succeeded).
+model Payment {
+  id          String          @id @default(uuid()) @db.Uuid
+  bookingId   String          @map("booking_id") @db.Uuid
+  provider    PaymentProvider @default(KHALTI)
+  pidx        String          @unique // Khalti's payment id; unique so a payment is never processed twice
+  amountPaisa Int             @map("amount_paisa")
+  status      PaymentStatus   @default(INITIATED)
+  rawResponse Json?           @map("raw_response") // the provider's reply, kept for debugging/disputes
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@map("payments")
+}
+
+// ─── Reviews ─────────────────────────────────────────────────────────────────
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  venueId   String   @map("venue_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  // Unique: one review per booking, and a review always proves the player actually played.
+  bookingId String   @unique @map("booking_id") @db.Uuid
+  rating    Int // 1–5, validated by Zod (Stage 11)
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  venue   Venue   @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([venueId])
+  @@map("reviews")
+}

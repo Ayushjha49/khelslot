@@ -7,10 +7,10 @@
     "moduleResolution": "NodeNext",
     "types": ["node"],
 
-    // Output: compiled JS goes to dist/, mirroring src/.
-    "rootDir": "src",
-    "outDir": "dist",
-    "sourceMap": true,
+    // This file is for the editor and `npm run typecheck`: it checks src/ AND the Prisma files
+    // outside it (seed, config). It never emits; `npm run build` uses tsconfig.build.json.
+    "rootDir": ".",
+    "noEmit": true,
 
     // Safety: catch bugs at compile time.
     "strict": true,
@@ -23,5 +23,5 @@
 
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src", "prisma", "prisma.config.ts"]
 }
