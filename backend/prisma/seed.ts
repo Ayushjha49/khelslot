@@ -334,7 +334,8 @@ function addMinutes(instant: Date, minutes: number): Date {
   return new Date(instant.getTime() + minutes * MS_PER_MINUTE);
 }
 
-// The database won't stop double bookings until Stage 6, so the seed checks its own data.
+// The database itself refuses overlapping live bookings (bookings_no_overlap), but checking here
+// fails with a readable message naming the clash instead of a raw constraint error mid-seed.
 function assertNoOverlaps(): void {
   const seen = new Set<string>();
   for (const booking of BOOKINGS.filter((b) => !b.status)) {
