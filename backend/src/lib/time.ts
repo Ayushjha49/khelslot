@@ -70,3 +70,9 @@ export function getKathmanduDayWindow(date: string): { startsAt: Date; endsAt: D
     endsAt: kathmanduDateTimeToUtc(date, MINUTES_PER_DAY),
   };
 }
+
+/** Minutes since Kathmandu midnight at the given instant: 12:15 UTC → 1080 (18:00). */
+export function getKathmanduMinuteOfDay(instant: Date): number {
+  const midnight = kathmanduDateTimeToUtc(getKathmanduDate(instant), 0);
+  return Math.floor((instant.getTime() - midnight.getTime()) / MS_PER_MINUTE);
+}

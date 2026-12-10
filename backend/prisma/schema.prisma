@@ -63,12 +63,14 @@ enum PaymentProvider {
   @@map("payment_provider")
 }
 
-// Revisit against the official Khalti docs in Stage 7.
+// Our view of one payment attempt. Khalti's own lookup statuses are mapped onto these in
+// modules/payments/khalti-status.ts.
 enum PaymentStatus {
-  INITIATED
-  COMPLETED
-  FAILED
-  CANCELLED
+  INITIATED // link created; the player may still be paying (also Khalti "Pending"/"Initiated")
+  COMPLETED // paid, and the booking is CONFIRMED by it
+  FAILED // link expired without payment
+  CANCELLED // the player cancelled on Khalti's page
+  REFUND_REQUIRED // money received but no booking to give for it (slot taken, booking cancelled)
 
   @@map("payment_status")
 }
@@ -251,15 +253,21 @@ model Booking {
 
 // One booking can have several payment attempts (first failed, second succeeded).
 model Payment {
-  id          String          @id @default(uuid()) @db.Uuid
-  bookingId   String          @map("booking_id") @db.Uuid
-  provider    PaymentProvider @default(KHALTI)
-  pidx        String          @unique // Khalti's payment id; unique so a payment is never processed twice
-  amountPaisa Int             @map("amount_paisa")
-  status      PaymentStatus   @default(INITIATED)
-  rawResponse Json?           @map("raw_response") // the provider's reply, kept for debugging/disputes
-  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  id            String          @id @default(uuid()) @db.Uuid
+  bookingId     String          @map("booking_id") @db.Uuid
+  provider      PaymentProvider @default(KHALTI)
+  pidx          String          @unique // Khalti's payment id; unique so a payment is never processed twice
+  amountPaisa   Int             @map("amount_paisa")
+  status        PaymentStatus   @default(INITIATED)
+  // Khalti's payment page for this attempt, and when it stops working. Kept so a second click on
+  // "Pay" reuses the same link instead of opening a second payment.
+  paymentUrl    String?         @map("payment_url")
+  expiresAt     DateTime?       @map("expires_at") @db.Timestamptz
+  // Khalti's transaction id from lookup, once paid. Needed to find or refund the payment later.
+  transactionId String?         @map("transaction_id")
+  rawResponse   Json?           @map("raw_response") // the provider's reply, kept for debugging/disputes
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 

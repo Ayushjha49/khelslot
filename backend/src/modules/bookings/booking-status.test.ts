@@ -20,6 +20,7 @@ describe('canTransition', () => {
       ['PENDING', 'CANCELLED'],
       ['CONFIRMED', 'CANCELLED'],
       ['CONFIRMED', 'COMPLETED'],
+      ['EXPIRED', 'CONFIRMED'], // a late payment for a slot that is still free
     ];
     const statuses = Object.values(BookingStatus);
     for (const from of statuses) {

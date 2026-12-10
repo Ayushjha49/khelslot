@@ -8,6 +8,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { bookingsRouter, myBookingsRouter } from './modules/bookings/bookings.routes.js';
 import { courtsRouter, venueCourtsRouter } from './modules/courts/courts.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { paymentsRouter } from './modules/payments/payments.routes.js';
 import { courtSlotsRouter } from './modules/slots/slots.routes.js';
 import { uploadsRouter } from './modules/uploads/uploads.routes.js';
 import { myVenuesRouter, venuesRouter } from './modules/venues/venues.routes.js';
@@ -30,6 +31,7 @@ app.use('/api/courts', courtSlotsRouter);
 app.use('/api/me/venues', myVenuesRouter);
 app.use('/api/bookings', bookingsRouter);
 app.use('/api/me/bookings', myBookingsRouter);
+app.use('/api/payments', paymentsRouter);
 app.use('/api/uploads', uploadsRouter);
 
 // Order matters: these two run only if no router above handled the request (or one threw).
