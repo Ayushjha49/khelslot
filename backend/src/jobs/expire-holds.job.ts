@@ -2,6 +2,7 @@ import cron from 'node-cron';
 
 import { BookingStatus } from '../generated/prisma/client.js';
 import { prisma } from '../lib/prisma.js';
+import { emitSlotUpdated } from '../lib/socket.js';
 
 /**
  * Turns lapsed holds (PENDING past holdExpiresAt) into EXPIRED. Returns how many it changed.
@@ -9,13 +10,18 @@ import { prisma } from '../lib/prisma.js';
  * One UPDATE for all of them, and the `status: PENDING` condition makes it safe to race with a
  * cancel or a payment: a row that changed status in the meantime simply no longer matches.
  * Running it twice in a row is harmless (the second run finds nothing): the job is idempotent.
+ *
+ * `updateManyAndReturn` (UPDATE … RETURNING) hands back exactly the rows this UPDATE changed, so
+ * we announce those slots and no others. A separate SELECT first could race with a payment.
  */
 export async function expireStaleHolds(now = new Date()): Promise<number> {
-  const { count } = await prisma.booking.updateMany({
+  const expired = await prisma.booking.updateManyAndReturn({
     where: { status: BookingStatus.PENDING, holdExpiresAt: { lte: now } },
     data: { status: BookingStatus.EXPIRED },
+    select: { courtId: true, startsAt: true },
   });
-  return count;
+  for (const hold of expired) emitSlotUpdated(hold.courtId, hold.startsAt);
+  return expired.length;
 }
 
 /**
