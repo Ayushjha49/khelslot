@@ -7,6 +7,7 @@ import {
   deleteVenue,
   getMyVenue,
   listMyVenues,
+  setVenueActive,
   updateVenue,
 } from './venues.service.js';
 
@@ -36,6 +37,16 @@ export const handleUpdateVenue: RequestHandler = async (req, res) => {
     getAuthUser(req).id,
     req.body as UpdateVenueInput,
   );
+  res.json({ success: true, data: { venue } });
+};
+
+export const handleDeactivateVenue: RequestHandler = async (req, res) => {
+  const venue = await setVenueActive(getVenueId(res), getAuthUser(req).id, false);
+  res.json({ success: true, data: { venue } });
+};
+
+export const handleReactivateVenue: RequestHandler = async (req, res) => {
+  const venue = await setVenueActive(getVenueId(res), getAuthUser(req).id, true);
   res.json({ success: true, data: { venue } });
 };
 

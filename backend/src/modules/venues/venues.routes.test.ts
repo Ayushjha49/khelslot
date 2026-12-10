@@ -192,3 +192,72 @@ describe('DELETE /api/venues/:venueId', () => {
     expect(await prisma.venue.count({ where: { id: venueOfB.id } })).toBe(1);
   });
 });
+
+describe('POST /api/venues/:venueId/deactivate and /reactivate', () => {
+  it('switches my venue off and on again, keeping its bookings', async () => {
+    const venue = await createTestVenue(ownerA.user.id);
+    const booking = await prisma.booking.create({
+      data: {
+        courtId: venue.courts[0]!.id,
+        startsAt: new Date('2026-12-20T12:00:00Z'),
+        endsAt: new Date('2026-12-20T13:00:00Z'),
+        pricePaisa: 150000,
+        status: 'CONFIRMED',
+      },
+    });
+
+    const off = await request(app)
+      .post(`/api/venues/${venue.id}/deactivate`)
+      .set('Authorization', ownerA.authHeader);
+    expect(off.status).toBe(200);
+    expect(off.body.data.venue.isActive).toBe(false);
+
+    // Existing bookings stay valid: nothing about them changes.
+    const unchangedBooking = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(unchangedBooking.status).toBe('CONFIRMED');
+
+    const on = await request(app)
+      .post(`/api/venues/${venue.id}/reactivate`)
+      .set('Authorization', ownerA.authHeader);
+    expect(on.status).toBe(200);
+    expect(on.body.data.venue.isActive).toBe(true);
+  });
+
+  it('is idempotent: deactivating twice is fine', async () => {
+    const venue = await createTestVenue(ownerA.user.id);
+    const deactivate = () =>
+      request(app)
+        .post(`/api/venues/${venue.id}/deactivate`)
+        .set('Authorization', ownerA.authHeader);
+
+    await deactivate();
+    const second = await deactivate();
+
+    expect(second.status).toBe(200);
+    expect(second.body.data.venue.isActive).toBe(false);
+  });
+
+  it("refuses to let owner A deactivate owner B's venue (403), and players (403)", async () => {
+    const venueOfB = await createTestVenue(ownerB.user.id);
+    const deactivateAs = (authHeader: string) =>
+      request(app).post(`/api/venues/${venueOfB.id}/deactivate`).set('Authorization', authHeader);
+
+    expect((await deactivateAs(ownerA.authHeader)).status).toBe(403);
+    expect((await deactivateAs(player.authHeader)).status).toBe(403);
+    const unchanged = await prisma.venue.findUniqueOrThrow({ where: { id: venueOfB.id } });
+    expect(unchanged.isActive).toBe(true);
+  });
+
+  it('shows an inactive venue in my own list, flagged', async () => {
+    const venue = await createTestVenue(ownerA.user.id);
+    await request(app)
+      .post(`/api/venues/${venue.id}/deactivate`)
+      .set('Authorization', ownerA.authHeader);
+
+    const res = await request(app).get('/api/me/venues').set('Authorization', ownerA.authHeader);
+
+    expect(res.body.data.venues).toEqual([
+      expect.objectContaining({ id: venue.id, isActive: false }),
+    ]);
+  });
+});

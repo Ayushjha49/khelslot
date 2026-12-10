@@ -83,6 +83,21 @@ export async function updateVenue(
   return prisma.venue.update({ where: { id: venueId }, data: input });
 }
 
+/**
+ * The owner's on/off switch. Idempotent: deactivating an inactive venue just returns it.
+ * Existing bookings are NOT touched: players who already booked can still play. An inactive venue
+ * is hidden publicly and must refuse NEW bookings (the public listing and booking flow check it).
+ */
+export async function setVenueActive(
+  venueId: string,
+  ownerId: string,
+  isActive: boolean,
+): Promise<Venue> {
+  const venue = await getOwnedVenueOrThrow(venueId, ownerId);
+  if (venue.isActive === isActive) return venue;
+  return prisma.venue.update({ where: { id: venueId }, data: { isActive } });
+}
+
 export async function deleteVenue(venueId: string, ownerId: string): Promise<void> {
   await getOwnedVenueOrThrow(venueId, ownerId);
 

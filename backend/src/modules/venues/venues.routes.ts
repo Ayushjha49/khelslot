@@ -5,9 +5,11 @@ import { requireRole } from '../../middleware/require-role.js';
 import { validate } from '../../middleware/validate.js';
 import {
   handleCreateVenue,
+  handleDeactivateVenue,
   handleDeleteVenue,
   handleGetMyVenue,
   handleListMyVenues,
+  handleReactivateVenue,
   handleUpdateVenue,
 } from './venues.controller.js';
 import { createVenueSchema, updateVenueSchema, venueIdParamsSchema } from './venues.schema.js';
@@ -24,6 +26,19 @@ venuesRouter.patch(
   ownerOnly,
   validate({ params: venueIdParamsSchema, body: updateVenueSchema }),
   handleUpdateVenue,
+);
+// Actions, not field edits (docs/CONVENTIONS.md: non-CRUD action as a sub-path).
+venuesRouter.post(
+  '/:venueId/deactivate',
+  ownerOnly,
+  validate({ params: venueIdParamsSchema }),
+  handleDeactivateVenue,
+);
+venuesRouter.post(
+  '/:venueId/reactivate',
+  ownerOnly,
+  validate({ params: venueIdParamsSchema }),
+  handleReactivateVenue,
 );
 venuesRouter.delete(
   '/:venueId',
