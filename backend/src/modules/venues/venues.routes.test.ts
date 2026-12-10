@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { app } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
-import { createTestUser, createTestVenue, venueBody } from '../../test/helpers.js';
+import { BookingStatus, VenueStatus } from '../../generated/prisma/client.js';
+import {
+  createPublicTestVenue,
+  createTestUser,
+  createTestVenue,
+  venueBody,
+} from '../../test/helpers.js';
 
 const MISSING_VENUE_ID = '00000000-0000-4000-8000-000000000000';
 
@@ -301,5 +307,177 @@ describe('venue images', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.message).toContain('at most 8 photos');
+  });
+});
+
+// ─── Public browsing ─────────────────────────────────────────────────────────
+
+/** GET /api/venues as an anonymous visitor; returns the names in the order the API sent them. */
+async function listVenueNames(query: Record<string, string | number> = {}) {
+  const res = await request(app).get('/api/venues').query(query);
+  expect(res.status).toBe(200);
+  return (res.body.data.venues as { name: string }[]).map((venue) => venue.name);
+}
+
+describe('GET /api/venues (public)', () => {
+  it('lists only approved AND active venues, without logging in', async () => {
+    await createPublicTestVenue(ownerA.user.id, { name: 'Public' });
+    await createPublicTestVenue(ownerA.user.id, {
+      name: 'Pending',
+      status: VenueStatus.PENDING_APPROVAL,
+    });
+    await createPublicTestVenue(ownerA.user.id, { name: 'Rejected', status: VenueStatus.REJECTED });
+    await createPublicTestVenue(ownerA.user.id, { name: 'Switched off', isActive: false });
+
+    expect(await listVenueNames()).toEqual(['Public']);
+  });
+
+  it('returns card data: starting price over active courts, court count, rating', async () => {
+    const venue = await createPublicTestVenue(ownerA.user.id, {
+      courtPricesPaisa: [150000, 120000],
+    });
+    // The cheaper court is switched off, so it must not set the starting price.
+    await prisma.court.update({ where: { id: venue.courts[1]!.id }, data: { isActive: false } });
+
+    const res = await request(app).get('/api/venues');
+
+    expect(res.body.data.venues[0]).toMatchObject({
+      slug: venue.slug,
+      startingPricePaisa: 150000,
+      courtCount: 1,
+      averageRating: null,
+      reviewCount: 0,
+    });
+    expect(res.body.data.venues[0]).not.toHaveProperty('ownerId');
+  });
+
+  it('filters by area and searches name, area and address case-insensitively', async () => {
+    await createPublicTestVenue(ownerA.user.id, { name: 'Kalanki Arena', area: 'Kalanki' });
+    await createPublicTestVenue(ownerA.user.id, {
+      name: 'Patan Futsal',
+      area: 'Lalitpur',
+      address: 'Jhamsikhel, Lalitpur',
+    });
+
+    expect(await listVenueNames({ area: 'Lalitpur' })).toEqual(['Patan Futsal']);
+    expect(await listVenueNames({ search: 'ARENA' })).toEqual(['Kalanki Arena']);
+    expect(await listVenueNames({ search: 'jhamsi' })).toEqual(['Patan Futsal']);
+  });
+
+  it('treats % and _ in the search as plain text, not wildcards', async () => {
+    await createPublicTestVenue(ownerA.user.id, { name: 'Futsal 100%' });
+    await createPublicTestVenue(ownerA.user.id, { name: 'Futsal 1000' });
+
+    expect(await listVenueNames({ search: '100%' })).toEqual(['Futsal 100%']);
+    expect(await listVenueNames({ search: 'Futsal_' })).toEqual([]);
+  });
+
+  it('filters by starting price (paisa) and skips venues without any price', async () => {
+    await createPublicTestVenue(ownerA.user.id, { name: 'Cheap', courtPricesPaisa: [100000] });
+    await createPublicTestVenue(ownerA.user.id, { name: 'Mid', courtPricesPaisa: [140000] });
+    await createPublicTestVenue(ownerA.user.id, { name: 'Pricey', courtPricesPaisa: [180000] });
+    await createPublicTestVenue(ownerA.user.id, { name: 'No courts', courtPricesPaisa: [] });
+
+    const names = await listVenueNames({ minPrice: 120000, maxPrice: 150000 });
+
+    expect(names).toEqual(['Mid']);
+    expect(await listVenueNames()).toHaveLength(4);
+  });
+
+  it('sorts by price both ways, venues without a price last', async () => {
+    await createPublicTestVenue(ownerA.user.id, { name: 'Mid', courtPricesPaisa: [140000] });
+    await createPublicTestVenue(ownerA.user.id, { name: 'No courts', courtPricesPaisa: [] });
+    await createPublicTestVenue(ownerA.user.id, { name: 'Cheap', courtPricesPaisa: [100000] });
+
+    expect(await listVenueNames({ sort: 'price-asc' })).toEqual(['Cheap', 'Mid', 'No courts']);
+    expect(await listVenueNames({ sort: 'price-desc' })).toEqual(['Mid', 'Cheap', 'No courts']);
+  });
+
+  it('sorts newest first by default and paginates', async () => {
+    for (const [index, name] of ['Oldest', 'Middle', 'Newest'].entries()) {
+      await createPublicTestVenue(ownerA.user.id, {
+        name,
+        createdAt: new Date(Date.UTC(2026, 0, index + 1)),
+      });
+    }
+
+    const page2 = await request(app).get('/api/venues').query({ limit: 2, page: 2 });
+
+    expect(await listVenueNames({ limit: 2 })).toEqual(['Newest', 'Middle']);
+    expect(page2.body.data.venues.map((v: { name: string }) => v.name)).toEqual(['Oldest']);
+    expect(page2.body.data.pagination).toEqual({ page: 2, limit: 2, total: 3, totalPages: 2 });
+  });
+
+  it('ignores emptied filters and rejects invalid ones', async () => {
+    await createPublicTestVenue(ownerA.user.id);
+    const get = (query: Record<string, string | number>) =>
+      request(app).get('/api/venues').query(query);
+
+    expect((await get({ search: '', area: '', minPrice: '' })).status).toBe(200);
+    expect((await get({ minPrice: 150000, maxPrice: 100000 })).status).toBe(400);
+    expect((await get({ limit: 500 })).status).toBe(400);
+    expect((await get({ sort: 'DROP TABLE venues' })).status).toBe(400);
+  });
+});
+
+describe('GET /api/venues/:slug (public)', () => {
+  it('returns the venue with active courts, starting prices and average rating', async () => {
+    const venue = await createPublicTestVenue(ownerA.user.id, {
+      courtPricesPaisa: [150000, 130000, 100000],
+    });
+    await prisma.court.update({ where: { id: venue.courts[2]!.id }, data: { isActive: false } });
+    // Reviews need a booking each (one review per booking); ratings 4 and 5 average to 4.5.
+    for (const rating of [4, 5]) {
+      const startsAt = new Date(Date.UTC(2026, 0, rating, 10));
+      const booking = await prisma.booking.create({
+        data: {
+          courtId: venue.courts[0]!.id,
+          userId: player.user.id,
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + 60 * 60_000),
+          pricePaisa: 150000,
+          status: BookingStatus.COMPLETED,
+        },
+      });
+      await prisma.review.create({
+        data: { venueId: venue.id, userId: player.user.id, bookingId: booking.id, rating },
+      });
+    }
+
+    const res = await request(app).get(`/api/venues/${venue.slug}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.venue).toMatchObject({
+      slug: venue.slug,
+      startingPricePaisa: 130000,
+      courtCount: 2,
+      averageRating: 4.5,
+      reviewCount: 2,
+      courts: [
+        { name: 'Court 1', startingPricePaisa: 150000 },
+        { name: 'Court 2', startingPricePaisa: 130000 },
+      ],
+    });
+    expect(res.body.data.venue).not.toHaveProperty('ownerId');
+    expect(res.body.data.venue).not.toHaveProperty('status');
+  });
+
+  it('answers 404 for pending, rejected, inactive and missing venues', async () => {
+    const pending = await createPublicTestVenue(ownerA.user.id, {
+      status: VenueStatus.PENDING_APPROVAL,
+    });
+    const rejected = await createPublicTestVenue(ownerA.user.id, { status: VenueStatus.REJECTED });
+    const inactive = await createPublicTestVenue(ownerA.user.id, { isActive: false });
+
+    for (const slug of [pending.slug, rejected.slug, inactive.slug, 'no-such-venue']) {
+      const res = await request(app).get(`/api/venues/${slug}`);
+      expect(res.status).toBe(404);
+    }
+  });
+
+  it('rejects a slug with characters a slug never has', async () => {
+    const res = await request(app).get('/api/venues/Not_A_Slug');
+
+    expect(res.status).toBe(400);
   });
 });

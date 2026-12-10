@@ -1,9 +1,14 @@
-import type { Venue } from '../../generated/prisma/client.js';
+import { Prisma, VenueStatus, type Venue } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
 import { prisma } from '../../lib/prisma.js';
 import { isUniqueConstraintError } from '../../lib/prisma-errors.js';
 import { slugify } from '../../lib/slugify.js';
-import type { CreateVenueInput, UpdateVenueInput } from './venues.schema.js';
+import type {
+  CreateVenueInput,
+  ListPublicVenuesQuery,
+  UpdateVenueInput,
+  VenueSort,
+} from './venues.schema.js';
 
 // Used when the name has nothing slug-able in it (e.g. written only in Devanagari).
 const FALLBACK_SLUG = 'venue';
@@ -127,4 +132,179 @@ async function findFreeSlug(baseSlug: string): Promise<string> {
   let suffix = 2;
   while (takenSlugs.has(`${baseSlug}-${suffix}`)) suffix++;
   return `${baseSlug}-${suffix}`;
+}
+
+// ─── Public browsing ─────────────────────────────────────────────────────────
+// Everything below is for players and visitors: no login, and only PUBLIC venues.
+
+/**
+ * The one definition of "publicly visible": approved by an admin AND switched on by the owner.
+ * Used by the list and the detail page, so a hidden venue can't leak through either.
+ */
+const PUBLIC_VENUE_WHERE = { status: VenueStatus.APPROVED, isActive: true } as const;
+const PUBLIC_VENUE_SQL = Prisma.sql`v.status = ${VenueStatus.APPROVED}::venue_status AND v.is_active`;
+
+/**
+ * Per-venue numbers that need other tables, as SQL columns of a venue aliased `v`.
+ * Shared by the list and the detail page so "starting price" means the same thing on both:
+ *   - startingPricePaisa: the cheapest price rule of any ACTIVE court (null = nothing bookable yet)
+ *   - courtCount: active courts only (inactive ones can't be booked)
+ *   - averageRating: rounded to 1 decimal, null when there are no reviews
+ * Casts: Postgres COUNT returns bigint and AVG returns numeric, which the driver would hand us as
+ * BigInt/Decimal objects; ::int and ::float8 give plain JS numbers.
+ */
+const VENUE_STATS_COLUMNS = Prisma.sql`
+  (SELECT MIN(pr.price_paisa)
+     FROM pricing_rules pr JOIN courts c ON c.id = pr.court_id
+    WHERE c.venue_id = v.id AND c.is_active) AS "startingPricePaisa",
+  (SELECT COUNT(*)::int FROM courts c WHERE c.venue_id = v.id AND c.is_active) AS "courtCount",
+  (SELECT ROUND(AVG(r.rating), 1)::float8 FROM reviews r WHERE r.venue_id = v.id) AS "averageRating",
+  (SELECT COUNT(*)::int FROM reviews r WHERE r.venue_id = v.id) AS "reviewCount"`;
+
+type VenueStats = {
+  startingPricePaisa: number | null;
+  courtCount: number;
+  averageRating: number | null;
+  reviewCount: number;
+};
+
+/** One row of the public list: what a venue card shows. */
+export type PublicVenueSummary = VenueStats & {
+  id: string;
+  name: string;
+  slug: string;
+  area: string;
+  city: string;
+  images: string[];
+  amenities: string[];
+};
+
+// User input never becomes SQL text: `sort` is looked up in this fixed map (Zod already limited it
+// to these keys). Every order ends with the id, so two venues with the same price always come in
+// the same order and a venue can't appear on page 1 AND page 2.
+const ORDER_BY_SQL: Record<VenueSort, Prisma.Sql> = {
+  newest: Prisma.sql`v.created_at DESC, v.id`,
+  'price-asc': Prisma.sql`"startingPricePaisa" ASC NULLS LAST, v.id`,
+  'price-desc': Prisma.sql`"startingPricePaisa" DESC NULLS LAST, v.id`,
+  name: Prisma.sql`v.name ASC, v.id`,
+};
+
+/** In ILIKE, % and _ are wildcards: escape them so searching "50%" matches the text "50%". */
+function escapeLikePattern(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/**
+ * Public venue list with search, filters, sorting and pagination.
+ *
+ * Raw SQL (still parameterised through Prisma.sql, so no injection) because the starting price is
+ * an aggregate over courts and pricing rules, and Prisma's query API can't filter or sort by an
+ * aggregate of a nested relation. The alternative was a stored `startingPricePaisa` column on
+ * Venue, but every schedule edit and court (de)activation would then have to keep it in sync.
+ */
+export async function listPublicVenues(query: ListPublicVenuesQuery) {
+  const venueConditions = [PUBLIC_VENUE_SQL];
+  if (query.area) venueConditions.push(Prisma.sql`v.area = ${query.area}`);
+  if (query.search) {
+    const pattern = `%${escapeLikePattern(query.search)}%`;
+    venueConditions.push(
+      Prisma.sql`(v.name ILIKE ${pattern} OR v.area ILIKE ${pattern} OR v.address ILIKE ${pattern})`,
+    );
+  }
+
+  // The price filters apply to the computed starting price, so they go on the outer query.
+  // A venue without any price yet never matches a price filter.
+  const priceConditions = [Prisma.sql`TRUE`];
+  if (query.minPrice !== undefined) {
+    priceConditions.push(Prisma.sql`"startingPricePaisa" >= ${query.minPrice}`);
+  }
+  if (query.maxPrice !== undefined) {
+    priceConditions.push(Prisma.sql`"startingPricePaisa" <= ${query.maxPrice}`);
+  }
+
+  const matchingVenues = Prisma.sql`
+    SELECT * FROM (
+      SELECT v.id, v.name, v.slug, v.area, v.city, v.images, v.amenities, v.created_at,
+             ${VENUE_STATS_COLUMNS}
+        FROM venues v
+       WHERE ${Prisma.join(venueConditions, ' AND ')}
+    ) v
+    WHERE ${Prisma.join(priceConditions, ' AND ')}`;
+
+  const offset = (query.page - 1) * query.limit;
+  const [rows, countRows] = await Promise.all([
+    prisma.$queryRaw<(PublicVenueSummary & { created_at: Date })[]>`
+      ${matchingVenues}
+      ORDER BY ${ORDER_BY_SQL[query.sort]}
+      LIMIT ${query.limit} OFFSET ${offset}`,
+    prisma.$queryRaw<{ total: number }[]>`SELECT COUNT(*)::int AS total FROM (${matchingVenues}) m`,
+  ]);
+
+  const total = countRows[0]?.total ?? 0;
+
+  // created_at was only selected for sorting; the card doesn't need it.
+  const venues: PublicVenueSummary[] = rows.map(({ created_at: _createdAt, ...venue }) => venue);
+  return {
+    venues,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
+}
+
+/**
+ * One public venue by slug, with its active courts. Hidden venues (pending, rejected, switched off)
+ * answer 404, not 403: to the public they simply don't exist, and a 403 would confirm the slug.
+ */
+export async function getPublicVenueBySlug(slug: string) {
+  const venue = await prisma.venue.findFirst({
+    where: { slug, ...PUBLIC_VENUE_WHERE },
+    // An explicit list, so internal fields (ownerId, status, isActive) never reach the public.
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      area: true,
+      city: true,
+      address: true,
+      lat: true,
+      lng: true,
+      phone: true,
+      images: true,
+      amenities: true,
+      courts: {
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          surface: true,
+          slotDurationMinutes: true,
+          pricingRules: { select: { pricePaisa: true } },
+        },
+      },
+    },
+  });
+  if (!venue) {
+    throw new AppError(404, 'Venue not found', 'NOT_FOUND');
+  }
+
+  // Exactly one row: the venue was just found.
+  const [stats] = await prisma.$queryRaw<[VenueStats]>`
+    SELECT ${VENUE_STATS_COLUMNS} FROM venues v WHERE v.id = ${venue.id}::uuid`;
+
+  const courts = venue.courts.map(({ pricingRules, ...court }) => ({
+    ...court,
+    startingPricePaisa: minOrNull(pricingRules.map((rule) => rule.pricePaisa)),
+  }));
+  return { ...venue, ...stats, courts };
+}
+
+function minOrNull(values: number[]): number | null {
+  return values.length > 0 ? Math.min(...values) : null;
 }
