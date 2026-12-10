@@ -79,10 +79,10 @@ export function VenueDetailsForm({ defaultValues, submitLabel, onSubmit }: Venue
       />
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-slate-700">Amenities</legend>
+        <legend className="mb-2 text-sm font-medium text-ink">Amenities</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {VENUE_AMENITIES.map((amenity) => (
-            <label key={amenity} className="flex items-center gap-2 text-sm text-slate-700">
+            <label key={amenity} className="flex items-center gap-2 text-sm text-ink">
               {/* Same name + a value on each checkbox: React Hook Form collects the checked ones. */}
               <input type="checkbox" value={amenity} {...register('amenities')} />
               {amenity}

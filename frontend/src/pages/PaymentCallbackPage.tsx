@@ -13,6 +13,7 @@ import { RefundNotice } from '../features/payments/RefundNotice';
 import { COURT_SLOTS_KEY } from '../features/slots/slot-query-keys';
 import { formatKathmanduTimeRange } from '../lib/kathmandu-date';
 import { formatRupees } from '../lib/money';
+import { buttonClass } from '../components/ui-classes';
 
 /**
  * Khalti's return_url. Khalti appends ?pidx=…&status=…&amount=… but only `pidx` is used: the
@@ -44,14 +45,14 @@ export function PaymentCallbackPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="mx-auto max-w-lg space-y-4 rounded-2xl border border-border bg-surface p-6">
       {isPending ? (
-        <p className="text-slate-600" role="status">
+        <p className="text-muted" role="status">
           Checking your payment with Khalti…
         </p>
       ) : error ? (
         <div className="space-y-3">
-          <h1 className="text-xl font-bold text-slate-900">We couldn't check your payment</h1>
+          <h1 className="text-xl font-bold text-ink">We couldn't check your payment</h1>
           <ErrorMessage message={getApiErrorMessage(error)} />
           <Button onClick={() => void refetch()} disabled={isFetching}>
             Try again
@@ -73,12 +74,12 @@ type PaymentOutcomeProps = {
 function PaymentOutcome({ result, onCheckAgain, isChecking }: PaymentOutcomeProps) {
   const { payment, booking } = result;
   const bookingLink = (
-    <Link to={`/bookings/${booking.id}`} className="font-medium text-emerald-700 underline">
+    <Link to={`/bookings/${booking.id}`} className="font-medium text-accent-ink underline">
       Go to your booking
     </Link>
   );
   const summary = (
-    <p className="text-sm text-slate-700">
+    <p className="text-sm text-ink">
       {booking.venue.name} · {booking.court.name}
       <br />
       {formatKathmanduTimeRange(booking.startsAt, booking.endsAt)} ·{' '}
@@ -90,10 +91,10 @@ function PaymentOutcome({ result, onCheckAgain, isChecking }: PaymentOutcomeProp
     case 'COMPLETED':
       return (
         <div className="space-y-3">
-          <h1 className="text-xl font-bold text-emerald-800">Payment received. You're booked!</h1>
+          <h1 className="text-xl font-bold text-accent-ink">Payment received. You're booked!</h1>
           {summary}
           {payment.transactionId && (
-            <p className="text-xs text-slate-500">Khalti transaction: {payment.transactionId}</p>
+            <p className="text-xs text-muted">Khalti transaction: {payment.transactionId}</p>
           )}
           {bookingLink}
         </div>
@@ -101,9 +102,7 @@ function PaymentOutcome({ result, onCheckAgain, isChecking }: PaymentOutcomeProp
     case 'REFUND_REQUIRED':
       return (
         <div className="space-y-3">
-          <h1 className="text-xl font-bold text-slate-900">
-            Payment received, booking not confirmed
-          </h1>
+          <h1 className="text-xl font-bold text-ink">Payment received, booking not confirmed</h1>
           {summary}
           <RefundNotice bookingStatus={booking.status} amountPaisa={payment.amountPaisa} />
           {bookingLink}
@@ -112,10 +111,8 @@ function PaymentOutcome({ result, onCheckAgain, isChecking }: PaymentOutcomeProp
     case 'INITIATED':
       return (
         <div className="space-y-3">
-          <h1 className="text-xl font-bold text-slate-900">
-            Khalti hasn't confirmed this payment yet
-          </h1>
-          <p className="text-sm text-slate-700">
+          <h1 className="text-xl font-bold text-ink">Khalti hasn't confirmed this payment yet</h1>
+          <p className="text-sm text-ink">
             If money left your account, wait a moment and check again. Nothing has been charged
             twice.
           </p>
@@ -129,27 +126,24 @@ function PaymentOutcome({ result, onCheckAgain, isChecking }: PaymentOutcomeProp
       const canRetry = booking.status === 'PENDING';
       return (
         <div className="space-y-3">
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="text-xl font-bold text-ink">
             {payment.status === 'CANCELLED' ? 'Payment cancelled' : 'Payment not completed'}
           </h1>
           {summary}
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink">
             Nothing was charged.{' '}
             {canRetry
               ? 'Your slot is still on hold, so you can try again.'
               : 'The hold on this slot has ended; pick a slot again to book.'}
           </p>
           {canRetry ? (
-            <Link
-              to={`/bookings/${booking.id}`}
-              className="inline-block rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-            >
+            <Link to={`/bookings/${booking.id}`} className={buttonClass('primary')}>
               Try paying again
             </Link>
           ) : (
             <Link
               to={`/venues/${booking.venue.slug}?court=${booking.court.id}`}
-              className="font-medium text-emerald-700 underline"
+              className="font-medium text-accent-ink underline"
             >
               Pick another slot
             </Link>

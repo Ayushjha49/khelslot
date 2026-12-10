@@ -53,44 +53,44 @@ export function BookingSummary({ courtId, courtName, slot, onClose }: BookingSum
 
   return (
     <div
-      className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4"
+      className="space-y-3 rounded-2xl border border-accent-ink/30 bg-accent-soft p-4"
       aria-live="polite"
     >
       <div>
-        <h4 className="font-semibold text-slate-900">Your booking</h4>
-        <p className="text-sm text-slate-700">
+        <h4 className="font-semibold text-ink">Your booking</h4>
+        <p className="text-sm text-ink">
           {courtName} · {formatKathmanduTimeRange(slot.startsAt, slot.endsAt)}
         </p>
-        <p className="text-lg font-semibold text-slate-900">{formatRupees(slot.pricePaisa)}</p>
+        <p className="text-lg font-semibold text-ink">{formatRupees(slot.pricePaisa)}</p>
       </div>
 
       {hold.error && <ErrorMessage message={getApiErrorMessage(hold.error)} />}
 
       {!user ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink">
           {/* Come back to this venue, court and date after logging in. */}
           <Link
             to="/login"
             state={{ from: `${location.pathname}${location.search}` }}
-            className="font-medium text-emerald-700 underline"
+            className="font-medium text-accent-ink underline"
           >
             Log in
           </Link>{' '}
           as a player to book this slot.
         </p>
       ) : user.role !== 'PLAYER' ? (
-        <p className="text-sm text-slate-700">Only player accounts can book slots online.</p>
+        <p className="text-sm text-ink">Only player accounts can book slots online.</p>
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => hold.mutate()} disabled={hold.isPending}>
               {hold.isPending ? 'Holding…' : 'Hold this slot'}
             </Button>
-            <Button variant="secondary" onClick={onClose} disabled={hold.isPending}>
+            <Button variant="outline" onClick={onClose} disabled={hold.isPending}>
               Pick another
             </Button>
           </div>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted">
             We keep the slot for you for 10 minutes while you pay.
           </p>
         </div>

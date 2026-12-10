@@ -29,21 +29,21 @@ export function AccountPage() {
     };
   }, []);
 
-  if (account.status === 'loading') return <p className="text-slate-500">Loading account…</p>;
-  if (account.status === 'error') return <p className="text-red-600">{account.message}</p>;
+  if (account.status === 'loading') return <p className="text-muted">Loading account…</p>;
+  if (account.status === 'error') return <p className="text-danger">{account.message}</p>;
 
   const { user } = account;
   return (
-    <div className="max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-4 text-2xl font-bold text-slate-900">My account</h1>
+    <div className="max-w-md rounded-2xl border border-border bg-surface p-6">
+      <h1 className="mb-4 text-2xl font-bold text-ink">My account</h1>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-slate-500">Name</dt>
+        <dt className="text-muted">Name</dt>
         <dd>{user.name}</dd>
-        <dt className="text-slate-500">Email</dt>
+        <dt className="text-muted">Email</dt>
         <dd>{user.email}</dd>
-        <dt className="text-slate-500">Phone</dt>
+        <dt className="text-muted">Phone</dt>
         <dd>{user.phone}</dd>
-        <dt className="text-slate-500">Account type</dt>
+        <dt className="text-muted">Account type</dt>
         <dd>{user.role.toLowerCase()}</dd>
       </dl>
     </div>

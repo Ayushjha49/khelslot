@@ -87,7 +87,7 @@ function toScheduleInput(values: ScheduleFormValues): CourtScheduleInput {
 }
 
 const selectClass =
-  'rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:border-emerald-600 focus:outline-none';
+  'rounded-xl border border-border bg-surface px-2 py-1 text-sm focus:border-accent-ink focus:outline-none';
 
 export function CourtScheduleEditor({ court }: { court: Court }) {
   const queryClient = useQueryClient();
@@ -117,7 +117,7 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
   return (
     <form onSubmit={handleSubmit((values) => save.mutate(values))} noValidate className="space-y-6">
       <section>
-        <h4 className="mb-2 text-sm font-semibold text-slate-800">Opening hours</h4>
+        <h4 className="mb-2 text-sm font-semibold text-ink">Opening hours</h4>
         <div className="space-y-2">
           {DAY_NAMES.map((dayName, dayOfWeek) => (
             <div key={dayName} className="flex flex-wrap items-center gap-3 text-sm">
@@ -139,7 +139,7 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
                       </option>
                     ))}
                   </select>
-                  <span className="text-slate-500">to</span>
+                  <span className="text-muted">to</span>
                   <select
                     aria-label={`${dayName} closes`}
                     className={selectClass}
@@ -153,7 +153,7 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
                   </select>
                 </>
               ) : (
-                <span className="text-slate-400">Closed</span>
+                <span className="text-muted">Closed</span>
               )}
             </div>
           ))}
@@ -161,8 +161,8 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
       </section>
 
       <section>
-        <h4 className="mb-1 text-sm font-semibold text-slate-800">Prices per slot</h4>
-        <p className="mb-2 text-xs text-slate-500">
+        <h4 className="mb-1 text-sm font-semibold text-ink">Prices per slot</h4>
+        <p className="mb-2 text-xs text-muted">
           Every open hour needs exactly one price, and price changes must fall on a slot start (
           {court.slotDurationMinutes}-minute slots, counted from opening time). For weekend prices,
           add rules for those days instead of “Every day”.
@@ -192,7 +192,7 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
                   </option>
                 ))}
               </select>
-              <span className="text-slate-500">to</span>
+              <span className="text-muted">to</span>
               <select
                 aria-label="Until"
                 className={selectClass}
@@ -204,18 +204,18 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
                   </option>
                 ))}
               </select>
-              <span className="text-slate-500">Rs.</span>
+              <span className="text-muted">Rs.</span>
               <input
                 aria-label="Price in rupees"
                 inputMode="decimal"
                 className={`${selectClass} w-24`}
                 {...register(`prices.${index}.priceRupees`)}
               />
-              <Button variant="secondary" className="px-2 py-1" onClick={() => remove(index)}>
+              <Button variant="outline" className="px-2 py-1" onClick={() => remove(index)}>
                 Remove
               </Button>
               {errors.prices?.[index]?.priceRupees && (
-                <span className="w-full text-red-600">
+                <span className="w-full text-danger">
                   {errors.prices[index].priceRupees.message}
                 </span>
               )}
@@ -223,10 +223,10 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
           ))}
         </div>
         {errors.prices?.root?.message && (
-          <p className="mt-1 text-sm text-red-600">{errors.prices.root.message}</p>
+          <p className="mt-1 text-sm text-danger">{errors.prices.root.message}</p>
         )}
         <Button
-          variant="secondary"
+          variant="outline"
           className="mt-2"
           onClick={() =>
             append({
@@ -242,7 +242,7 @@ export function CourtScheduleEditor({ court }: { court: Court }) {
       </section>
 
       {save.error && <ErrorMessage message={getApiErrorMessage(save.error)} />}
-      {save.isSuccess && !isDirty && <p className="text-sm text-emerald-700">Schedule saved.</p>}
+      {save.isSuccess && !isDirty && <p className="text-sm text-accent-ink">Schedule saved.</p>}
 
       <Button type="submit" disabled={save.isPending}>
         {save.isPending ? 'Saving…' : 'Save schedule'}

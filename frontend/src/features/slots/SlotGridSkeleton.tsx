@@ -6,7 +6,7 @@ export function SlotGridSkeleton() {
       aria-label="Loading slots"
     >
       {Array.from({ length: 8 }, (_, index) => (
-        <li key={index} className="h-[4.25rem] rounded-md bg-slate-200" />
+        <li key={index} className="h-[76px] rounded-xl bg-booked" />
       ))}
     </ul>
   );

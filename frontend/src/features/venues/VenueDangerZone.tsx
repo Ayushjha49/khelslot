@@ -43,22 +43,22 @@ export function VenueDangerZone({ venue }: { venue: Venue }) {
   const error = activation.error ?? removal.error;
 
   return (
-    <section className="space-y-4 rounded-lg border border-red-200 bg-white p-4">
-      <h2 className="font-semibold text-slate-900">Danger zone</h2>
+    <section className="space-y-4 rounded-2xl border border-danger/40 bg-surface p-4">
+      <h2 className="font-semibold text-ink">Danger zone</h2>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           {venue.isActive
             ? 'Temporarily hide this venue from players. You can switch it back on any time.'
             : 'This venue is hidden from players and takes no new bookings.'}
         </p>
-        <Button variant="secondary" onClick={handleToggleActive} disabled={activation.isPending}>
+        <Button variant="outline" onClick={handleToggleActive} disabled={activation.isPending}>
           {venue.isActive ? 'Deactivate venue' : 'Reactivate venue'}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Only possible while it has no bookings. Otherwise, deactivate it.
         </p>
         <Button variant="danger" onClick={handleDelete} disabled={removal.isPending}>

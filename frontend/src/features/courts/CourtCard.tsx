@@ -50,33 +50,33 @@ export function CourtCard({ court }: { court: Court }) {
   const error = activation.error ?? removal.error;
 
   return (
-    <article className="rounded-lg border border-slate-200 bg-white p-4">
+    <article className="rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-semibold text-slate-900">
+          <h3 className="font-semibold text-ink">
             {court.name}{' '}
             {!court.isActive && (
-              <span className="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <span className="ml-1 rounded-full bg-booked px-2 py-0.5 text-xs font-medium text-ink">
                 Inactive
               </span>
             )}
           </h3>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             {typeLabel} · {court.surface} · {court.slotDurationMinutes}-minute slots
             {court.operatingHours.length === 0 && (
-              <span className="text-amber-700"> · no schedule yet</span>
+              <span className="text-warning-ink"> · no schedule yet</span>
             )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => togglePanel('schedule')}>
+          <Button variant="outline" onClick={() => togglePanel('schedule')}>
             Hours & prices
           </Button>
-          <Button variant="secondary" onClick={() => togglePanel('details')}>
+          <Button variant="outline" onClick={() => togglePanel('details')}>
             Edit
           </Button>
           <Button
-            variant="secondary"
+            variant="outline"
             onClick={() => activation.mutate()}
             disabled={activation.isPending}
           >
@@ -95,7 +95,7 @@ export function CourtCard({ court }: { court: Court }) {
       )}
 
       {openPanel === 'details' && (
-        <div className="mt-4 border-t border-slate-200 pt-4">
+        <div className="mt-4 border-t border-border pt-4">
           <CourtForm
             defaultValues={{
               name: court.name,
@@ -113,7 +113,7 @@ export function CourtCard({ court }: { court: Court }) {
       )}
 
       {openPanel === 'schedule' && (
-        <div className="mt-4 border-t border-slate-200 pt-4">
+        <div className="mt-4 border-t border-border pt-4">
           <CourtScheduleEditor court={court} />
         </div>
       )}

@@ -73,7 +73,7 @@ export function CourtForm({ defaultValues, submitLabel, onSubmit, onCancel }: Co
           {isSubmitting ? 'Saving…' : submitLabel}
         </Button>
         {onCancel && (
-          <Button variant="secondary" onClick={onCancel}>
+          <Button variant="outline" onClick={onCancel}>
             Cancel
           </Button>
         )}

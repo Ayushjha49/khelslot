@@ -16,7 +16,7 @@ const COURT_TYPE_LABELS = Object.fromEntries(
 );
 
 const backLink = (
-  <Link to="/venues" className="text-sm text-emerald-700 hover:underline">
+  <Link to="/venues" className="text-sm text-accent-ink hover:underline">
     ‹ All venues
   </Link>
 );
@@ -29,9 +29,9 @@ export function VenueDetailPage() {
   if (isPending) {
     return (
       <div className="animate-pulse space-y-4" role="status" aria-label="Loading venue">
-        <div className="h-6 w-1/2 rounded bg-slate-200" />
-        <div className="aspect-video w-full rounded-lg bg-slate-200" />
-        <div className="h-4 w-2/3 rounded bg-slate-200" />
+        <div className="h-6 w-1/2 rounded bg-booked" />
+        <div className="aspect-video w-full rounded-2xl bg-booked" />
+        <div className="h-4 w-2/3 rounded bg-booked" />
       </div>
     );
   }
@@ -43,15 +43,15 @@ export function VenueDetailPage() {
       <div className="space-y-4">
         {backLink}
         {isNotFound ? (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
             <title>Venue not found · KhelSlot</title>
-            <h1 className="text-lg font-semibold text-slate-900">Venue not found</h1>
-            <p className="text-slate-600">It may have been removed, or the link is wrong.</p>
+            <h1 className="text-lg font-semibold text-ink">Venue not found</h1>
+            <p className="text-muted">It may have been removed, or the link is wrong.</p>
           </div>
         ) : (
           <>
             <ErrorMessage message={getApiErrorMessage(error)} />
-            <Button variant="secondary" onClick={() => void refetch()}>
+            <Button variant="outline" onClick={() => void refetch()}>
               Try again
             </Button>
           </>
@@ -69,8 +69,8 @@ export function VenueDetailPage() {
       {backLink}
 
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{venue.name}</h1>
-        <p className="text-slate-600">
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl">{venue.name}</h1>
+        <p className="text-muted">
           {venue.address} · {venue.area}, {venue.city}
         </p>
         <VenueRating averageRating={venue.averageRating} reviewCount={venue.reviewCount} />
@@ -80,37 +80,37 @@ export function VenueDetailPage() {
         {/* key: a different venue starts its gallery at the first photo again. */}
         <VenueGallery key={venue.slug} images={venue.images} venueName={venue.name} />
 
-        <aside className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 lg:self-start">
+        <aside className="space-y-4 rounded-2xl border border-border bg-surface p-4 lg:self-start">
           {venue.startingPricePaisa !== null && (
-            <p className="text-slate-600">
+            <p className="text-muted">
               From{' '}
-              <span className="text-2xl font-bold text-slate-900">
+              <span className="text-2xl font-bold text-ink">
                 {formatRupees(venue.startingPricePaisa)}
               </span>{' '}
               per hour
             </p>
           )}
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             Prices can be higher in peak hours. See each slot's price under Availability.
           </p>
           <dl className="space-y-2 text-sm">
             <div>
-              <dt className="font-medium text-slate-700">Phone</dt>
+              <dt className="font-medium text-ink">Phone</dt>
               <dd>
-                <a href={`tel:${venue.phone}`} className="text-emerald-700 hover:underline">
+                <a href={`tel:${venue.phone}`} className="text-accent-ink hover:underline">
                   {venue.phone}
                 </a>
               </dd>
             </div>
             {hasLocation && (
               <div>
-                <dt className="font-medium text-slate-700">Location</dt>
+                <dt className="font-medium text-ink">Location</dt>
                 <dd>
                   <a
                     href={`https://www.openstreetmap.org/?mlat=${venue.lat}&mlon=${venue.lng}#map=17/${venue.lat}/${venue.lng}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-emerald-700 hover:underline"
+                    className="text-accent-ink hover:underline"
                   >
                     Open in map ↗
                   </a>
@@ -123,7 +123,7 @@ export function VenueDetailPage() {
 
       {venue.courts.length > 0 && (
         <section className="space-y-3" aria-labelledby="availability-heading">
-          <h2 id="availability-heading" className="text-lg font-semibold text-slate-900">
+          <h2 id="availability-heading" className="text-lg font-semibold text-ink">
             Availability
           </h2>
           <CourtAvailability courts={venue.courts} />
@@ -131,18 +131,18 @@ export function VenueDetailPage() {
       )}
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold text-slate-900">About</h2>
-        <p className="whitespace-pre-line text-slate-700">{venue.description}</p>
+        <h2 className="text-lg font-semibold text-ink">About</h2>
+        <p className="whitespace-pre-line text-ink">{venue.description}</p>
       </section>
 
       {venue.amenities.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-slate-900">Amenities</h2>
+          <h2 className="text-lg font-semibold text-ink">Amenities</h2>
           <ul className="flex flex-wrap gap-2">
             {venue.amenities.map((amenity) => (
               <li
                 key={amenity}
-                className="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-800"
+                className="rounded-full bg-accent-soft px-3 py-1 text-sm text-accent-ink"
               >
                 {amenity}
               </li>
@@ -152,20 +152,20 @@ export function VenueDetailPage() {
       )}
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold text-slate-900">Courts</h2>
+        <h2 className="text-lg font-semibold text-ink">Courts</h2>
         {venue.courts.length === 0 ? (
-          <p className="text-slate-600">No courts are open for booking yet.</p>
+          <p className="text-muted">No courts are open for booking yet.</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {venue.courts.map((court) => (
-              <li key={court.id} className="rounded-lg border border-slate-200 bg-white p-4">
-                <h3 className="font-semibold text-slate-900">{court.name}</h3>
-                <p className="text-sm text-slate-600">
+              <li key={court.id} className="rounded-2xl border border-border bg-surface p-4">
+                <h3 className="font-semibold text-ink">{court.name}</h3>
+                <p className="text-sm text-muted">
                   {COURT_TYPE_LABELS[court.type]} · {court.surface} · {court.slotDurationMinutes}
                   -min slots
                 </p>
                 {court.startingPricePaisa !== null && (
-                  <p className="mt-1 text-sm text-slate-700">
+                  <p className="mt-1 text-sm text-ink">
                     from {formatRupees(court.startingPricePaisa)}
                   </p>
                 )}

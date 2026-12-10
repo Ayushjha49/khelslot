@@ -71,7 +71,7 @@ export function CourtAvailability({ courts }: { courts: PublicCourt[] }) {
       />
 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-medium text-slate-900">
+        <h3 className="text-base font-medium text-ink">
           {selectedCourt.name} · {formatLongDate(selectedDate)}
         </h3>
         <SlotLegend />
@@ -82,12 +82,12 @@ export function CourtAvailability({ courts }: { courts: PublicCourt[] }) {
       ) : error ? (
         <div className="space-y-2">
           <ErrorMessage message={getApiErrorMessage(error)} />
-          <Button variant="secondary" onClick={() => void refetch()}>
+          <Button variant="outline" onClick={() => void refetch()}>
             Try again
           </Button>
         </div>
       ) : data.slots.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-slate-600">
+        <p className="rounded-2xl border border-dashed border-border bg-surface p-6 text-center text-muted">
           Closed on this day. Try another date.
         </p>
       ) : (
@@ -107,7 +107,7 @@ export function CourtAvailability({ courts }: { courts: PublicCourt[] }) {
           onClose={() => select(selectedCourt.id, selectedDate)}
         />
       )}
-      <p className="text-xs text-slate-500">All times are Nepal time.</p>
+      <p className="text-xs text-muted">All times are Nepal time.</p>
     </div>
   );
 }

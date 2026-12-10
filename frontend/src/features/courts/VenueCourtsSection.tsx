@@ -22,14 +22,14 @@ export function VenueCourtsSection({ venue }: { venue: VenueWithCourts }) {
   return (
     <div className="space-y-4">
       {venue.courts.length === 0 && (
-        <p className="text-slate-600">No courts yet. Add your first court below.</p>
+        <p className="text-muted">No courts yet. Add your first court below.</p>
       )}
       {venue.courts.map((court) => (
         <CourtCard key={court.id} court={court} />
       ))}
 
-      <section className="rounded-lg border border-dashed border-slate-300 bg-white p-4">
-        <h3 className="mb-3 font-semibold text-slate-900">Add a court</h3>
+      <section className="rounded-2xl border border-dashed border-border bg-surface p-4">
+        <h3 className="mb-3 font-semibold text-ink">Add a court</h3>
         <CourtForm submitLabel="Add court" onSubmit={handleAddCourt} />
       </section>
     </div>

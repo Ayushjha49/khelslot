@@ -23,9 +23,9 @@ export function NewVenuePage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">Add a venue</h1>
+      <h1 className="text-2xl font-bold text-ink">Add a venue</h1>
       <VenueSetupSteps currentTab="details" />
-      <div className="rounded-lg border border-slate-200 bg-white p-6">
+      <div className="rounded-2xl border border-border bg-surface p-6">
         <VenueDetailsForm submitLabel="Save and continue" onSubmit={handleCreate} />
       </div>
     </div>

@@ -8,7 +8,7 @@ import { useMyBookings } from '../hooks/useMyBookings';
 
 function BookingList({ bookings, emptyText }: { bookings: Booking[]; emptyText: string }) {
   if (bookings.length === 0) {
-    return <p className="text-sm text-slate-500">{emptyText}</p>;
+    return <p className="text-sm text-muted">{emptyText}</p>;
   }
   return (
     <ul className="space-y-3">
@@ -27,21 +27,21 @@ export function MyBookingsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold text-slate-900">My bookings</h1>
+      <h1 className="text-2xl font-bold text-ink">My bookings</h1>
 
-      {isPending && <p className="text-slate-500">Loading your bookings…</p>}
+      {isPending && <p className="text-muted">Loading your bookings…</p>}
       {error && <ErrorMessage message={getApiErrorMessage(error)} />}
 
       {data && (
         <>
           <section aria-labelledby="upcoming-heading" className="space-y-3">
-            <h2 id="upcoming-heading" className="text-lg font-semibold text-slate-900">
+            <h2 id="upcoming-heading" className="text-lg font-semibold text-ink">
               Upcoming
             </h2>
             {data.upcoming.length === 0 ? (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted">
                 Nothing booked yet.{' '}
-                <Link to="/venues" className="text-emerald-700 underline">
+                <Link to="/venues" className="text-accent-ink underline">
                   Find a court
                 </Link>
               </p>
@@ -51,7 +51,7 @@ export function MyBookingsPage() {
           </section>
 
           <section aria-labelledby="past-heading" className="space-y-3">
-            <h2 id="past-heading" className="text-lg font-semibold text-slate-900">
+            <h2 id="past-heading" className="text-lg font-semibold text-ink">
               Past and cancelled
             </h2>
             <BookingList bookings={data.past} emptyText="No past bookings." />
