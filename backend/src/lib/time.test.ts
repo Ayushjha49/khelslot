@@ -4,6 +4,7 @@ import {
   addDays,
   getDayOfWeek,
   getKathmanduDate,
+  getKathmanduMinuteOfDay,
   getKathmanduDayWindow,
   kathmanduDateTimeToUtc,
 } from './time.js';
@@ -43,5 +44,13 @@ describe('Kathmandu time helpers', () => {
   it('rejects malformed and impossible dates', () => {
     expect(() => getDayOfWeek('2026-1-5')).toThrow();
     expect(() => getDayOfWeek('2026-13-01')).toThrow();
+  });
+});
+
+describe('getKathmanduMinuteOfDay', () => {
+  it('reads the Kathmandu wall clock, across the UTC date line', () => {
+    expect(getKathmanduMinuteOfDay(new Date('2026-12-10T12:15:00Z'))).toBe(18 * 60);
+    // 20:00 UTC on the 9th is already 01:45 on the 10th in Kathmandu.
+    expect(getKathmanduMinuteOfDay(new Date('2026-12-09T20:00:00Z'))).toBe(105);
   });
 });

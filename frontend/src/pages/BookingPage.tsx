@@ -7,20 +7,24 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { myBookingKey } from '../features/bookings/booking-query-keys';
 import { BookingStatusBadge } from '../features/bookings/BookingStatusBadge';
 import { HoldCountdown } from '../features/bookings/HoldCountdown';
+import { CheckPaymentButton } from '../features/payments/CheckPaymentButton';
+import { RefundNotice } from '../features/payments/RefundNotice';
 import { useBooking } from '../hooks/useBooking';
 import { useCancelBooking } from '../hooks/useCancelBooking';
+import { usePayWithKhalti } from '../hooks/usePayWithKhalti';
 import { formatKathmanduTimeRange } from '../lib/kathmandu-date';
 import { formatRupees } from '../lib/money';
 
 /**
- * One booking. Right after "Hold this slot" the player lands here: a countdown for the hold, the
- * payment step (Khalti comes next), and a way to let the slot go.
+ * One booking. Right after "Hold this slot" the player lands here: a countdown for the hold,
+ * "Pay with Khalti", and a way to let the slot go.
  */
 export function BookingPage() {
   const { bookingId = '' } = useParams();
   const queryClient = useQueryClient();
   const { data: booking, isPending, error } = useBooking(bookingId);
   const cancel = useCancelBooking();
+  const pay = usePayWithKhalti();
 
   if (isPending) return <p className="text-slate-500">Loading booking…</p>;
   if (error) return <ErrorMessage message={getApiErrorMessage(error)} />;
@@ -68,11 +72,22 @@ export function BookingPage() {
                 void queryClient.invalidateQueries({ queryKey: myBookingKey(booking.id) })
               }
             />
-            {/* Online payment is the next step of the project; until then the hold just runs out. */}
-            <Button disabled title="Online payment is coming soon">
-              Pay with Khalti (coming soon)
+            <Button onClick={() => pay.mutate(bookingId)} disabled={pay.isPending || pay.isSuccess}>
+              {pay.isPending || pay.isSuccess ? 'Opening Khalti…' : 'Pay with Khalti'}
             </Button>
+            {pay.error && <ErrorMessage message={getApiErrorMessage(pay.error)} />}
           </div>
+        )}
+
+        {/* Paid but never checked (tab closed on Khalti's page): also works after the hold ran out. */}
+        {booking.latestPayment?.status === 'INITIATED' && (
+          <CheckPaymentButton pidx={booking.latestPayment.pidx} />
+        )}
+        {booking.latestPayment?.status === 'REFUND_REQUIRED' && (
+          <RefundNotice
+            bookingStatus={booking.status}
+            amountPaisa={booking.latestPayment.amountPaisa}
+          />
         )}
 
         {booking.status === 'EXPIRED' && (

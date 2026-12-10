@@ -4,11 +4,16 @@ import { BookingStatus } from '../../generated/prisma/client.js';
  * The booking state machine. Pure (no DB, `now` is a parameter), so it's unit-tested on its own.
  *
  *   PENDING ──► CONFIRMED ──► COMPLETED
- *      │            │
- *      ├──► EXPIRED └──► CANCELLED
+ *      │          ▲    │
+ *      ├──► EXPIRED    └──► CANCELLED
  *      └──► CANCELLED
  *
- * CANCELLED, EXPIRED and COMPLETED are final: nothing leaves them. Every status change in the app
+ * EXPIRED → CONFIRMED exists for one case only: a Khalti payment that completes after the hold
+ * ran out (a payment link lives 60 minutes, a hold 10). If nobody took the slot meanwhile, the
+ * booking is confirmed; the payments service checks that under the court lock, and the exclusion
+ * constraint backs it up. If the slot is gone, the payment is marked REFUND_REQUIRED instead.
+ *
+ * CANCELLED and COMPLETED are final: nothing leaves them. Every status change in the app
  * goes through canTransition(), so an impossible jump (EXPIRED → CONFIRMED, say a late payment)
  * is refused in one place instead of being re-checked ad hoc in each service.
  */
@@ -17,7 +22,7 @@ const ALLOWED_TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {
   CONFIRMED: [BookingStatus.CANCELLED, BookingStatus.COMPLETED],
   COMPLETED: [],
   CANCELLED: [],
-  EXPIRED: [],
+  EXPIRED: [BookingStatus.CONFIRMED], // late payment, see above
 };
 
 export function canTransition(from: BookingStatus, to: BookingStatus): boolean {

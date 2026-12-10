@@ -1,4 +1,4 @@
-import { BookingStatus, type Prisma } from '../../generated/prisma/client.js';
+import { BookingStatus, PaymentStatus, type Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
 import { prisma } from '../../lib/prisma.js';
 import { isExclusionConstraintError } from '../../lib/prisma-errors.js';
@@ -19,13 +19,19 @@ const slotTakenError = () =>
   new AppError(409, 'Sorry, someone else just took this slot', 'SLOT_TAKEN');
 
 // What every booking response carries: enough to show it without another request.
-const bookingInclude = {
+export const bookingInclude = {
   court: {
     select: {
       id: true,
       name: true,
       venue: { select: { id: true, name: true, slug: true, area: true, address: true } },
     },
+  },
+  // The latest payment attempt, so the booking page can offer "check my payment again".
+  payments: {
+    select: { pidx: true, status: true, amountPaisa: true, createdAt: true },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
   },
 } satisfies Prisma.BookingInclude;
 
@@ -35,14 +41,22 @@ type BookingWithCourt = Prisma.BookingGetPayload<{ include: typeof bookingInclud
  * The API's view of a booking: the status as it is NOW (a lapsed hold reads EXPIRED even before
  * the cron job runs) and whether the player may cancel it, so the UI never re-implements the rule.
  */
-function toBookingView(booking: BookingWithCourt, now: Date) {
-  const { court, userId: _userId, customerName: _name, customerPhone: _phone, ...rest } = booking;
+export function toBookingView(booking: BookingWithCourt, now: Date) {
+  const {
+    court,
+    payments,
+    userId: _userId,
+    customerName: _name,
+    customerPhone: _phone,
+    ...rest
+  } = booking;
   return {
     ...rest,
     status: getEffectiveStatus(booking, now),
     canCancel: checkCancellation(booking, now).canCancel,
     court: { id: court.id, name: court.name },
     venue: court.venue,
+    latestPayment: payments[0] ?? null,
   };
 }
 
@@ -153,7 +167,7 @@ export async function createBooking(
 }
 
 /** Ownership for bookings (docs/CONVENTIONS.md): 404 if missing, 403 if someone else's. */
-async function getOwnedBookingOrThrow(bookingId: string, userId: string) {
+export async function getOwnedBookingOrThrow(bookingId: string, userId: string) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     include: bookingInclude,
@@ -207,7 +221,9 @@ export async function getMyBookings(userId: string, now = new Date()) {
 /**
  * Cancels a booking (rules in checkCancellation). Cancelling twice is fine: an already-cancelled
  * booking comes back unchanged, so a retried request can't fail on its own earlier success.
- * Refunds for paid bookings come with payments.
+ * Cancelling a paid (CONFIRMED) booking marks its payment REFUND_REQUIRED in the same
+ * transaction. The refund itself is done from the Khalti merchant dashboard for now: Khalti's
+ * refund API doesn't document its HTTP method, and we don't guess with real money.
  */
 export async function cancelBooking(bookingId: string, userId: string, now = new Date()) {
   const booking = await getOwnedBookingOrThrow(bookingId, userId);
@@ -221,9 +237,18 @@ export async function cancelBooking(bookingId: string, userId: string, now = new
   // Conditional update ("compare and set"): only if the status is still what we just read.
   // Between our read and this write, the cron job may have expired the hold or a payment may have
   // confirmed it; then 0 rows change and we refuse instead of overwriting the newer state.
-  const { count } = await prisma.booking.updateMany({
-    where: { id: bookingId, status: booking.status },
-    data: { status: BookingStatus.CANCELLED },
+  const count = await prisma.$transaction(async (tx) => {
+    const updated = await tx.booking.updateMany({
+      where: { id: bookingId, status: booking.status },
+      data: { status: BookingStatus.CANCELLED },
+    });
+    if (updated.count > 0 && booking.status === BookingStatus.CONFIRMED) {
+      await tx.payment.updateMany({
+        where: { bookingId, status: PaymentStatus.COMPLETED },
+        data: { status: PaymentStatus.REFUND_REQUIRED },
+      });
+    }
+    return updated.count;
   });
   if (count === 0) {
     throw new AppError(409, 'This booking just changed. Refresh and try again.', 'BOOKING_CHANGED');

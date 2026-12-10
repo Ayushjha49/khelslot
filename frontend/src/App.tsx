@@ -9,6 +9,7 @@ import { ManageVenuePage } from './pages/ManageVenuePage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NewVenuePage } from './pages/NewVenuePage';
 import { OwnerHomePage } from './pages/OwnerHomePage';
+import { PaymentCallbackPage } from './pages/PaymentCallbackPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { VenueDetailPage } from './pages/VenueDetailPage';
 import { VenuesPage } from './pages/VenuesPage';
@@ -44,6 +45,15 @@ export function App() {
           <Route index element={<MyBookingsPage />} />
           <Route path=":bookingId" element={<BookingPage />} />
         </Route>
+        {/* Khalti sends the player back here after paying (the return_url set by the backend). */}
+        <Route
+          path="payment/callback"
+          element={
+            <RequireAuth roles={['PLAYER']}>
+              <PaymentCallbackPage />
+            </RequireAuth>
+          }
+        />
         {/* One guard for the whole owner area; the pages render in <Outlet />. */}
         <Route
           path="owner"

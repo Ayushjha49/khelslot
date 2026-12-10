@@ -175,7 +175,39 @@ export type Booking = {
   canCancel: boolean;
   court: { id: string; name: string };
   venue: { id: string; name: string; slug: string; area: string; address: string };
+  /** The most recent payment attempt, if any. */
+  latestPayment: PaymentSummary | null;
 };
 
 /** GET /api/me/bookings. */
 export type MyBookings = { upcoming: Booking[]; past: Booking[] };
+
+// ─── Payments ────────────────────────────────────────────────────────────────
+
+/**
+ * INITIATED: link created, not settled yet · COMPLETED: paid and the booking confirmed ·
+ * FAILED: link expired unpaid · CANCELLED: cancelled on Khalti's page ·
+ * REFUND_REQUIRED: money received but no booking for it (to be refunded).
+ */
+export type PaymentStatus = 'INITIATED' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUND_REQUIRED';
+
+export type PaymentSummary = {
+  pidx: string;
+  status: PaymentStatus;
+  amountPaisa: number;
+  createdAt: string;
+};
+
+/** POST /api/payments/khalti/initiate: where to send the player. */
+export type KhaltiPaymentLink = { pidx: string; paymentUrl: string; expiresAt: string };
+
+/** POST /api/payments/khalti/verify: the attempt and the booking after the server checked with Khalti. */
+export type PaymentVerification = {
+  payment: {
+    pidx: string;
+    status: PaymentStatus;
+    amountPaisa: number;
+    transactionId: string | null;
+  };
+  booking: Booking;
+};

@@ -33,6 +33,16 @@ const envSchema = z
     CLOUDINARY_CLOUD_NAME: optionalString,
     CLOUDINARY_API_KEY: optionalString,
     CLOUDINARY_API_SECRET: optionalString,
+
+    // Optional: without it the app runs, and "Pay with Khalti" answers 503 "not configured".
+    // Sandbox key: test-admin.khalti.com (sign up as a test merchant) → Keys → live secret key.
+    // Server-only: whoever has it can initiate and look up payments as us.
+    KHALTI_SECRET_KEY: optionalString,
+    // Sandbox by default. Production is https://khalti.com/api/v2 (docs.khalti.com, Web Checkout).
+    KHALTI_BASE_URL: z
+      .url({ protocol: /^https$/ })
+      .default('https://dev.khalti.com/api/v2')
+      .transform((value) => value.replace(/\/+$/, '')),
   })
   // Half a config is a typo, not a choice: crash at startup instead of failing at the first upload.
   .refine(
