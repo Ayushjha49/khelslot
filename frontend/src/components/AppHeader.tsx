@@ -21,10 +21,14 @@ export function AppHeader() {
           KhelSlot
         </Link>
 
-        {/* Render nothing while the startup refresh runs, so "Log in" doesn't flash. */}
-        {status !== 'loading' && (
-          <div className="flex items-center gap-4 text-sm">
-            {user ? (
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm">
+          {/* Public: shown to everyone, logged in or not. */}
+          <NavLink to="/venues" className={navLinkClass}>
+            Venues
+          </NavLink>
+          {/* Render nothing while the startup refresh runs, so "Log in" doesn't flash. */}
+          {status !== 'loading' &&
+            (user ? (
               <>
                 {user.role === 'OWNER' && (
                   <NavLink to="/owner" className={navLinkClass}>
@@ -54,9 +58,8 @@ export function AppHeader() {
                   Sign up
                 </NavLink>
               </>
-            )}
-          </div>
-        )}
+            ))}
+        </div>
       </nav>
     </header>
   );
