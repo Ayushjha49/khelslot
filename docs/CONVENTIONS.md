@@ -14,7 +14,7 @@ How KhelSlot is structured and the rules the code follows.
 | Auth | JWT access token (short-lived, **jsonwebtoken**) + refresh token in **httpOnly cookie**, passwords hashed with **bcrypt** |
 | Real-time | **Socket.io** |
 | Payments | **Khalti ePayment (sandbox)**, eSewa optional later |
-| Images | **Cloudinary** |
+| Images | **Cloudinary**: signed direct uploads from the browser; the `cloudinary` SDK only signs |
 | Email | **Nodemailer** (Ethereal/Mailtrap in dev) or **Resend** |
 | Jobs | **node-cron** (hold expiry, reminders) |
 | Testing | **Vitest** (unit), **Supertest** (API integration) |
@@ -55,6 +55,7 @@ Controllers never call Prisma directly. Services never touch `req`/`res`.
 
 - TypeScript strict; no `any` unless explained in a comment.
 - Validate **every** request body/query/params with Zod via a `validate` middleware.
+- **Ownership checks live in services**: `getOwned<Resource>OrThrow(id, userId)` (404 if missing, 403 if someone else's), called first by every write.
 - A central error handler and a custom `AppError(statusCode, message, code)` class. Services throw `AppError`; no `try/catch`
   in controllers. No async wrapper needed: Express 5 forwards rejected promises from async handlers to the error handler.
 - API responses have a consistent shape: `{ success: true, data }` or `{ success: false, error: { code, message } }`.
@@ -85,7 +86,8 @@ Controllers never call Prisma directly. Services never touch `req`/`res`.
 | Enums (Prisma/TS) | PascalCase name, UPPER_SNAKE values | `BookingStatus.CONFIRMED` |
 | Prisma models & fields | PascalCase singular model, camelCase fields | `model PricingRule { courtId String }` |
 | DB tables & columns | snake_case, plural tables, via `@@map` / `@map` | `pricing_rules.court_id` |
-| API routes | `/api` prefix, plural kebab-case nouns, `:camelCase` params; non-CRUD action as a sub-path | `GET /api/courts/:courtId/slots`, `POST /api/bookings/:id/cancel` |
+| API routes | `/api` prefix, plural kebab-case nouns, `:camelCase` params; non-CRUD action as a sub-path; the caller's own resources under `/api/me/` | `GET /api/courts/:courtId/slots`, `POST /api/bookings/:id/cancel`, `GET /api/me/venues` |
+| Controller functions | `handle` + action, so they never clash with the service function they call | `handleCreateVenue` → `createVenue()` |
 | Query params & JSON keys | camelCase | `?minPrice=120000`, `{ "startsAt": "..." }` |
 | Socket.io events | `entity:pastTenseAction` | `slot:updated` |
 | Env vars | UPPER_SNAKE_CASE; frontend ones need the `VITE_` prefix | `DATABASE_URL`, `VITE_API_URL` |
