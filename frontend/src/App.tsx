@@ -1,9 +1,11 @@
-import { Route, Routes } from 'react-router';
+import { Outlet, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
 import { AccountPage } from './pages/AccountPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { ManageVenuePage } from './pages/ManageVenuePage';
+import { NewVenuePage } from './pages/NewVenuePage';
 import { OwnerHomePage } from './pages/OwnerHomePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { RequireAuth } from './routes/RequireAuth';
@@ -24,14 +26,19 @@ export function App() {
             </RequireAuth>
           }
         />
+        {/* One guard for the whole owner area; the pages render in <Outlet />. */}
         <Route
           path="owner"
           element={
             <RequireAuth roles={['OWNER']}>
-              <OwnerHomePage />
+              <Outlet />
             </RequireAuth>
           }
-        />
+        >
+          <Route index element={<OwnerHomePage />} />
+          <Route path="venues/new" element={<NewVenuePage />} />
+          <Route path="venues/:venueId" element={<ManageVenuePage />} />
+        </Route>
       </Route>
     </Routes>
   );
