@@ -14,6 +14,12 @@ const envSchema = z.object({
   // Required, no default: if missing, crash at startup instead of failing quietly later.
   FRONTEND_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+
+  // Signs access tokens. Anyone who knows it can forge a login, so it must be long and random.
+  // Generate one with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(15),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
 });
 
 export type Env = z.infer<typeof envSchema>;
