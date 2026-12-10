@@ -39,7 +39,7 @@ export function HomePage() {
   }, []);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50">
+    <section className="flex flex-col items-center gap-4 py-16">
       <h1 className="text-4xl font-bold text-emerald-700">KhelSlot</h1>
 
       {health.status === 'loading' && <p className="text-slate-500">Checking API…</p>}
@@ -52,6 +52,6 @@ export function HomePage() {
           <p className="text-sm text-slate-500">{health.message}</p>
         </div>
       )}
-    </main>
+    </section>
   );
 }
