@@ -9,7 +9,7 @@ import {
 } from '../modules/realtime/realtime.handlers.js';
 import { courtRoom, venueRoom } from '../modules/realtime/realtime.rooms.js';
 import type { VenueBookingEvent } from '../modules/realtime/realtime.types.js';
-import { getKathmanduDate } from './time.js';
+import { addDays, getKathmanduDate } from './time.js';
 
 /**
  * The one Socket.io server, attached to the same HTTP server (and port) as Express.
@@ -40,6 +40,17 @@ export async function closeSocketServer(): Promise<void> {
 export function emitSlotUpdated(courtId: string, startsAt: Date): void {
   const date = getKathmanduDate(startsAt);
   io?.to(courtRoom(courtId, date)).emit('slot:updated', { courtId, date });
+}
+
+/**
+ * Same, for something that may span several days (a block): one event per Kathmandu date it
+ * touches. The end is exclusive, so a block ending exactly at midnight doesn't touch the next day.
+ */
+export function emitSlotsUpdatedBetween(courtId: string, startsAt: Date, endsAt: Date): void {
+  const lastDate = getKathmanduDate(new Date(endsAt.getTime() - 1));
+  for (let date = getKathmanduDate(startsAt); date <= lastDate; date = addDays(date, 1)) {
+    io?.to(courtRoom(courtId, date)).emit('slot:updated', { courtId, date });
+  }
 }
 
 /** Booking news for the venue's owner (a toast in the owner area). Also only after commit. */

@@ -44,6 +44,7 @@ enum BookingStatus {
   PENDING // a 10-minute hold while the player pays
   CONFIRMED
   COMPLETED
+  NO_SHOW // confirmed, but nobody came; marked by the owner after the start time
   CANCELLED
   EXPIRED
 

@@ -106,7 +106,7 @@ function getSlotStatus(slot: Interval, input: SlotGenerationInput): SlotStatus {
 }
 
 function isBookedStatus(status: BookingStatus): boolean {
-  return status === 'CONFIRMED' || status === 'COMPLETED';
+  return status === 'CONFIRMED' || status === 'COMPLETED' || status === 'NO_SHOW';
 }
 
 /**

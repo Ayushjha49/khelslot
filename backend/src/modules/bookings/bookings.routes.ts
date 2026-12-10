@@ -6,26 +6,55 @@ import { validate } from '../../middleware/validate.js';
 import {
   handleCancelBooking,
   handleCreateBooking,
+  handleCreateWalkIn,
   handleGetMyBooking,
   handleListMyBookings,
+  handleMarkCompleted,
+  handleMarkNoShow,
 } from './bookings.controller.js';
-import { bookingIdParamsSchema, createBookingSchema } from './bookings.schema.js';
+import {
+  bookingIdParamsSchema,
+  courtIdForWalkInsParamsSchema,
+  createBookingSchema,
+  createWalkInSchema,
+} from './bookings.schema.js';
 
-// Online bookings are a player thing. Owners add walk-in bookings from their own dashboard later.
-// "Is this YOUR booking" is checked in the service (getOwnedBookingOrThrow).
+// Online bookings are a player thing; walk-ins and attendance marks are the venue owner's.
+// "Is this YOUR booking / YOUR venue's booking" is checked in the services.
 const playerOnly = [requireAuth, requireRole('PLAYER')];
+const ownerOnly = [requireAuth, requireRole('OWNER')];
 
-/** Mounted at /api/bookings. */
+/** Mounted at /api/bookings. Guards are per route: players and owners act on the same bookings. */
 export const bookingsRouter = Router();
 
-bookingsRouter.use(playerOnly);
-bookingsRouter.post('/', validate({ body: createBookingSchema }), handleCreateBooking);
-bookingsRouter.get('/:id', validate({ params: bookingIdParamsSchema }), handleGetMyBooking);
-// An action, not a field edit (docs/CONVENTIONS.md: non-CRUD action as a sub-path).
+bookingsRouter.post('/', playerOnly, validate({ body: createBookingSchema }), handleCreateBooking);
+bookingsRouter.get(
+  '/:id',
+  playerOnly,
+  validate({ params: bookingIdParamsSchema }),
+  handleGetMyBooking,
+);
+// Actions, not field edits (docs/CONVENTIONS.md: non-CRUD action as a sub-path).
+// Cancel is one action for both roles: a player cancels their own booking, an owner a walk-in at
+// their venue. The controller picks the service by role; each service enforces its own rules.
 bookingsRouter.post(
   '/:id/cancel',
+  requireAuth,
+  requireRole('PLAYER', 'OWNER'),
   validate({ params: bookingIdParamsSchema }),
   handleCancelBooking,
+);
+bookingsRouter.post(
+  '/:id/complete',
+  ownerOnly,
+  validate({ params: bookingIdParamsSchema }),
+  handleMarkCompleted,
+);
+bookingsRouter.post(
+  '/:id/no-show',
+  ownerOnly,
+  validate({ params: bookingIdParamsSchema }),
+  handleMarkNoShow,
 );
 
 /** Mounted at /api/me/bookings: the logged-in player's own bookings. */
@@ -33,3 +62,13 @@ export const myBookingsRouter = Router();
 
 myBookingsRouter.use(playerOnly);
 myBookingsRouter.get('/', handleListMyBookings);
+
+/** Mounted at /api/courts/:courtId/walk-ins (mergeParams: `:courtId` is in the parent path). */
+export const courtWalkInsRouter = Router({ mergeParams: true });
+
+courtWalkInsRouter.post(
+  '/',
+  ownerOnly,
+  validate({ params: courtIdForWalkInsParamsSchema, body: createWalkInSchema }),
+  handleCreateWalkIn,
+);
