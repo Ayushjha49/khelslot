@@ -1,6 +1,7 @@
 import { Outlet, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
+import { OwnerBookingAlerts } from './features/realtime/OwnerBookingAlerts';
 import { AccountPage } from './pages/AccountPage';
 import { BookingPage } from './pages/BookingPage';
 import { HomePage } from './pages/HomePage';
@@ -59,6 +60,7 @@ export function App() {
           path="owner"
           element={
             <RequireAuth roles={['OWNER']}>
+              <OwnerBookingAlerts />
               <Outlet />
             </RequireAuth>
           }

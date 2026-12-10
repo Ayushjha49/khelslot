@@ -8,8 +8,8 @@ export function useCourtSlots(courtId: string, date: string) {
   return useQuery({
     queryKey: courtSlotsKey(courtId, date),
     queryFn: () => getCourtSlots(courtId, date),
-    // Availability changes as people book, so it goes stale faster than venue details. Live
-    // updates (Socket.io) replace this guesswork in Stage 8.
+    // useLiveCourtSlots refetches the moment the server announces a change; this short staleTime
+    // is only the fallback for when the live connection is down.
     staleTime: 10_000,
     // Switching dates keeps the old grid (dimmed) instead of flashing a skeleton.
     placeholderData: keepPreviousData,

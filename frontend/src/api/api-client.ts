@@ -23,6 +23,11 @@ export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
+/** For the Socket.io handshake (lib/socket.ts), which can't go through the axios interceptor. */
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
 // ─── Session expiry notification ─────────────────────────────────────────────
 // When a refresh fails mid-session (e.g. the cookie expired), the AuthProvider must switch to
 // "logged out". This file can't import React state, so the provider subscribes instead.
