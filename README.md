@@ -53,11 +53,12 @@ Requirements: Node 22+, Docker.
 ```bash
 docker compose up -d                          # Postgres on localhost:5433
 cd backend
-cp .env.example .env
+cp .env.example .env                          # then set JWT_ACCESS_SECRET to a long random string
 npm install
 npm run db:migrate                            # create tables + generate Prisma Client
 npm run db:seed                               # demo data
 npm run dev                                   # API on http://localhost:4000
+npm run test:db:setup && npm test             # optional: run the API tests
 
 cd ../frontend
 cp .env.example .env

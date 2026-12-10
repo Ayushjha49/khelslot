@@ -7,11 +7,11 @@ How KhelSlot is structured and the rules the code follows.
 | Layer | Choice |
 |---|---|
 | Language | **TypeScript** everywhere (strict mode) |
-| Frontend | **React + Vite**, **React Router**, **TanStack Query** (server state), **Tailwind CSS**, **React Hook Form + Zod** |
-| Backend | **Node.js + Express**, **cors** |
+| Frontend | **React + Vite**, **React Router**, **TanStack Query** (server state), **Tailwind CSS**, **React Hook Form + Zod** (`@hookform/resolvers`), **axios** |
+| Backend | **Node.js + Express**, **cors**, **cookie-parser**, **express-rate-limit** |
 | Database | **PostgreSQL** with **Prisma ORM** |
 | Validation | **Zod** (shared schemas where sensible) |
-| Auth | JWT access token (short-lived) + refresh token in **httpOnly cookie**, passwords hashed with **bcrypt** |
+| Auth | JWT access token (short-lived, **jsonwebtoken**) + refresh token in **httpOnly cookie**, passwords hashed with **bcrypt** |
 | Real-time | **Socket.io** |
 | Payments | **Khalti ePayment (sandbox)**, eSewa optional later |
 | Images | **Cloudinary** |
@@ -55,7 +55,8 @@ Controllers never call Prisma directly. Services never touch `req`/`res`.
 
 - TypeScript strict; no `any` unless explained in a comment.
 - Validate **every** request body/query/params with Zod via a `validate` middleware.
-- A central error handler and a custom `AppError(statusCode, message, code)` class. No `try/catch` in controllers: use an async wrapper.
+- A central error handler and a custom `AppError(statusCode, message, code)` class. Services throw `AppError`; no `try/catch`
+  in controllers. No async wrapper needed: Express 5 forwards rejected promises from async handlers to the error handler.
 - API responses have a consistent shape: `{ success: true, data }` or `{ success: false, error: { code, message } }`.
 - **Money is stored as integers in paisa** (Rs. 1500 = 150000). Never floats.
 - **Time:** all timestamps are stored in UTC (`timestamptz`). The business timezone is **Asia/Kathmandu (UTC+05:45, no DST)**.
@@ -129,4 +130,9 @@ cd frontend && npm run dev           # app on http://localhost:5173
 npm run lint                         # ESLint
 npm run format                       # Prettier (rewrites files)
 npm run typecheck                    # TypeScript, no output files
+
+# tests (Postgres must be running; tests use the separate khelslot_test DB from backend/.env.test, wiped per test)
+cd backend && npm run test:db:setup   # once, and after every new migration: create khelslot_test + apply migrations
+cd backend && npm test                # run all tests once
+cd backend && npm run test:watch      # re-run tests on file changes
 ```
