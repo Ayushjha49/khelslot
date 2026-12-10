@@ -83,7 +83,12 @@ export function BookingPage() {
         {booking.latestPayment?.status === 'INITIATED' && (
           <CheckPaymentButton pidx={booking.latestPayment.pidx} />
         )}
-        {booking.latestPayment?.status === 'REFUND_REQUIRED' && <RefundNotice />}
+        {booking.latestPayment?.status === 'REFUND_REQUIRED' && (
+          <RefundNotice
+            bookingStatus={booking.status}
+            amountPaisa={booking.latestPayment.amountPaisa}
+          />
+        )}
 
         {booking.status === 'EXPIRED' && (
           <p className="text-sm text-slate-600">

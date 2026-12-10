@@ -105,7 +105,7 @@ function PaymentOutcome({ result, onCheckAgain, isChecking }: PaymentOutcomeProp
             Payment received, booking not confirmed
           </h1>
           {summary}
-          <RefundNotice />
+          <RefundNotice bookingStatus={booking.status} amountPaisa={payment.amountPaisa} />
           {bookingLink}
         </div>
       );
