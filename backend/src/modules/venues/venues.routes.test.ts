@@ -261,3 +261,45 @@ describe('POST /api/venues/:venueId/deactivate and /reactivate', () => {
     ]);
   });
 });
+
+describe('venue images', () => {
+  const ourImage = (name: string) =>
+    `https://res.cloudinary.com/khelslot-test/image/upload/v1/khelslot/venues/${name}.jpg`;
+  const patchImages = (venueId: string, images: string[]) =>
+    request(app)
+      .patch(`/api/venues/${venueId}`)
+      .set('Authorization', ownerA.authHeader)
+      .send({ images });
+
+  it('accepts images from our Cloudinary account, in order, without duplicates', async () => {
+    const venue = await createTestVenue(ownerA.user.id);
+
+    const res = await patchImages(venue.id, [ourImage('a'), ourImage('b'), ourImage('a')]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.venue.images).toEqual([ourImage('a'), ourImage('b')]);
+  });
+
+  it('rejects images hosted anywhere else, including another Cloudinary account', async () => {
+    const venue = await createTestVenue(ownerA.user.id);
+
+    for (const foreignUrl of [
+      'https://example.com/futsal.jpg',
+      'https://res.cloudinary.com/someone-else/image/upload/v1/futsal.jpg',
+      'http://res.cloudinary.com/khelslot-test/image/upload/v1/futsal.jpg', // not https
+    ]) {
+      const res = await patchImages(venue.id, [foreignUrl]);
+      expect(res.status, foreignUrl).toBe(400);
+    }
+  });
+
+  it('allows at most 8 photos', async () => {
+    const venue = await createTestVenue(ownerA.user.id);
+    const nine = Array.from({ length: 9 }, (_, index) => ourImage(`photo-${index}`));
+
+    const res = await patchImages(venue.id, nine);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toContain('at most 8 photos');
+  });
+});

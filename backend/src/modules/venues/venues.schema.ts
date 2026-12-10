@@ -1,6 +1,21 @@
 import { z } from 'zod';
 
+import { getCloudinaryConfig, getImageUrlPrefix } from '../../lib/cloudinary.js';
+
 import { VENUE_AMENITIES, VENUE_AREAS, VENUE_CITIES } from './venues.constants.js';
+
+// The browser uploads straight to Cloudinary and then sends us the resulting URL. Never trust it:
+// only URLs delivered from OUR Cloudinary account are accepted, so nobody can attach arbitrary
+// (tracking, offensive, broken) images from elsewhere.
+const MAX_VENUE_IMAGES = 8;
+
+const venueImageUrlSchema = z.url().refine(
+  (url) => {
+    const config = getCloudinaryConfig();
+    return config !== null && url.startsWith(getImageUrlPrefix(config.cloudName));
+  },
+  { message: 'must be an image uploaded to this site' },
+);
 
 export const venueIdParamsSchema = z.object({
   venueId: z.uuid('must be a valid venue id'),
@@ -22,6 +37,12 @@ const venueFieldsSchema = z.object({
   lng: z.number().min(-180).max(180).nullable().optional(),
   // A Set removes duplicates, so ["Parking", "Parking"] is stored once.
   amenities: z.array(z.enum(VENUE_AMENITIES)).transform((amenities) => [...new Set(amenities)]),
+  // The whole list, in display order (first = cover photo). Removing a photo = sending the list
+  // without it. (The file stays in Cloudinary; cleaning up orphans is a later concern.)
+  images: z
+    .array(venueImageUrlSchema)
+    .max(MAX_VENUE_IMAGES, `at most ${MAX_VENUE_IMAGES} photos`)
+    .transform((images) => [...new Set(images)]),
 });
 
 // The two optional coordinates must come together (both set, or both null/missing).
@@ -35,7 +56,10 @@ const coordinatesMessage = { message: 'lat and lng must be given together', path
 export const createVenueSchema = venueFieldsSchema
   // The default lives here, not on the shared field: Zod 4 applies defaults even inside
   // .partial(), so a PATCH without `amenities` would silently wipe them.
-  .extend({ amenities: venueFieldsSchema.shape.amenities.default([]) })
+  .extend({
+    amenities: venueFieldsSchema.shape.amenities.default([]),
+    images: venueFieldsSchema.shape.images.default([]),
+  })
   .refine(hasBothCoordinatesOrNeither, coordinatesMessage);
 
 // PATCH: every field optional, but at least one must be sent.

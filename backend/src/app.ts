@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { courtsRouter, venueCourtsRouter } from './modules/courts/courts.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { uploadsRouter } from './modules/uploads/uploads.routes.js';
 import { myVenuesRouter, venuesRouter } from './modules/venues/venues.routes.js';
 
 // Builds the app without starting it, so tests (Supertest) can import `app` directly.
@@ -24,6 +25,7 @@ app.use('/api/venues/:venueId/courts', venueCourtsRouter);
 app.use('/api/venues', venuesRouter);
 app.use('/api/courts', courtsRouter);
 app.use('/api/me/venues', myVenuesRouter);
+app.use('/api/uploads', uploadsRouter);
 
 // Order matters: these two run only if no router above handled the request (or one threw).
 app.use(notFoundHandler);

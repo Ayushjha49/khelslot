@@ -6,21 +6,47 @@ import { z } from 'zod';
  * If anything is missing or malformed, we crash at startup with a clear message
  * instead of failing later in some unrelated request.
  */
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  // Env vars are always strings; `coerce` turns "4000" into the number 4000.
-  PORT: z.coerce.number().int().positive().default(4000),
+// `CLOUDINARY_API_KEY=` (empty, as in .env.example) means "not set", not "set to an empty string".
+const optionalString = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().min(1).optional(),
+);
 
-  // Required, no default: if missing, crash at startup instead of failing quietly later.
-  FRONTEND_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // Env vars are always strings; `coerce` turns "4000" into the number 4000.
+    PORT: z.coerce.number().int().positive().default(4000),
 
-  // Signs access tokens. Anyone who knows it can forge a login, so it must be long and random.
-  // Generate one with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
-  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(15),
-  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
-});
+    // Required, no default: if missing, crash at startup instead of failing quietly later.
+    FRONTEND_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+
+    // Signs access tokens. Anyone who knows it can forge a login, so it must be long and random.
+    // Generate one with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+    JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(15),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
+
+    // Optional: without them the app runs, and photo uploads answer 503 "not configured".
+    // Found in the Cloudinary console: cloud name on the Dashboard, key + secret under Settings → API Keys.
+    CLOUDINARY_CLOUD_NAME: optionalString,
+    CLOUDINARY_API_KEY: optionalString,
+    CLOUDINARY_API_SECRET: optionalString,
+  })
+  // Half a config is a typo, not a choice: crash at startup instead of failing at the first upload.
+  .refine(
+    (vars) => {
+      const cloudinaryVars = [
+        vars.CLOUDINARY_CLOUD_NAME,
+        vars.CLOUDINARY_API_KEY,
+        vars.CLOUDINARY_API_SECRET,
+      ];
+      const setCount = cloudinaryVars.filter((value) => value !== undefined).length;
+      return setCount === 0 || setCount === 3;
+    },
+    { message: 'set all three CLOUDINARY_* variables, or none', path: ['CLOUDINARY_API_SECRET'] },
+  );
 
 export type Env = z.infer<typeof envSchema>;
 
