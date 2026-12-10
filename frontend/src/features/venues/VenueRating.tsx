@@ -7,17 +7,17 @@ export function VenueRating({
   reviewCount: number;
 }) {
   if (averageRating === null) {
-    return <span className="text-sm text-slate-500">No reviews yet</span>;
+    return <span className="text-sm text-muted">No reviews yet</span>;
   }
   return (
-    <span className="text-sm text-slate-700">
-      <span aria-hidden="true" className="text-amber-500">
+    <span className="text-sm text-ink">
+      <span aria-hidden="true" className="text-held">
         ★
       </span>{' '}
       <span className="sr-only">Rated </span>
       {averageRating.toFixed(1)}
       <span className="sr-only"> out of 5</span>{' '}
-      <span className="text-slate-500">
+      <span className="text-muted">
         ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
       </span>
     </span>

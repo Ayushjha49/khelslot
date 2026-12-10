@@ -14,6 +14,7 @@ import { MY_VENUES_KEY } from '../features/venues/venue-query-keys';
 import type { VenueFormValues } from '../features/venues/venue-schemas';
 import { isVenueTab, VENUE_TABS, type VenueTab } from '../features/venues/venue-tabs';
 import { useMyVenue } from '../hooks/useMyVenue';
+import { buttonClass } from '../components/ui-classes';
 
 /**
  * Edit one venue, one tab at a time. The tab lives in the URL (?tab=courts), so reload and the
@@ -40,21 +41,21 @@ export function ManageVenuePage() {
     await queryClient.invalidateQueries({ queryKey: MY_VENUES_KEY });
   }
 
-  if (isPending) return <p className="text-slate-500">Loading venue…</p>;
+  if (isPending) return <p className="text-muted">Loading venue…</p>;
   if (error) return <ErrorMessage message={getApiErrorMessage(error)} />;
 
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
-        <Link to="/owner" className="text-sm text-emerald-700 hover:underline">
+        <Link to="/owner" className="text-sm text-accent-ink hover:underline">
           ← My venues
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-slate-900">{venue.name}</h1>
+          <h1 className="text-2xl font-bold text-ink">{venue.name}</h1>
           <VenueStatusBadges status={venue.status} isActive={venue.isActive} />
         </div>
         {venue.status === 'PENDING_APPROVAL' && (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             An admin will review this venue. It appears to players once it's approved.
           </p>
         )}
@@ -63,7 +64,7 @@ export function ManageVenuePage() {
       {isSetup ? (
         <VenueSetupSteps currentTab={currentTab} />
       ) : (
-        <nav className="flex gap-1 border-b border-slate-200">
+        <nav className="flex gap-1 border-b border-border">
           {VENUE_TABS.map((tab) => (
             <button
               key={tab.id}
@@ -72,8 +73,8 @@ export function ManageVenuePage() {
               aria-current={tab.id === currentTab ? 'page' : undefined}
               className={`-mb-px border-b-2 px-3 py-2 text-sm ${
                 tab.id === currentTab
-                  ? 'border-emerald-600 font-semibold text-emerald-700'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
+                  ? 'border-accent-ink font-semibold text-accent-ink'
+                  : 'border-transparent text-muted hover:text-ink'
               }`}
             >
               {tab.label}
@@ -84,7 +85,7 @@ export function ManageVenuePage() {
 
       {currentTab === 'details' && (
         <div className="space-y-6">
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <div className="rounded-2xl border border-border bg-surface p-6">
             <VenueDetailsForm
               // A new key after each save remounts the form with the saved values as defaults.
               key={venue.updatedAt}
@@ -108,20 +109,17 @@ export function ManageVenuePage() {
       {currentTab === 'courts' && <VenueCourtsSection venue={venue} />}
 
       {isSetup && (
-        <div className="flex justify-end border-t border-slate-200 pt-4">
+        <div className="flex justify-end border-t border-border pt-4">
           {nextTab ? (
             <button
               type="button"
               onClick={() => goToTab(nextTab.id)}
-              className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+              className={buttonClass('primary')}
             >
               Next: {nextTab.label}
             </button>
           ) : (
-            <Link
-              to={`/owner/venues/${venue.id}`}
-              className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-            >
+            <Link to={`/owner/venues/${venue.id}`} className={buttonClass('primary')}>
               Finish setup
             </Link>
           )}

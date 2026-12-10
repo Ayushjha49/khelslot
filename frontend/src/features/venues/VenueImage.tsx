@@ -1,3 +1,4 @@
+import { PitchGraphic } from '../../components/PitchGraphic';
 import { resizedImageUrl } from '../../lib/cloudinary-image';
 
 type VenueImageProps = {
@@ -7,16 +8,13 @@ type VenueImageProps = {
   className?: string;
 };
 
-/** A venue photo, or a neutral placeholder for venues that haven't uploaded any yet. */
+/**
+ * A venue photo, or the pitch graphic for venues without photos yet. The placeholder is
+ * decorative (hidden from screen readers): the venue's name is always printed right next to it.
+ */
 export function VenueImage({ url, venueName, widthPx, className = '' }: VenueImageProps) {
   if (!url) {
-    return (
-      <div
-        className={`flex items-center justify-center bg-gradient-to-br from-emerald-600 to-emerald-800 text-lg font-semibold text-white/90 ${className}`}
-      >
-        <span className="px-4 text-center">{venueName}</span>
-      </div>
-    );
+    return <PitchGraphic className={`block ${className}`} />;
   }
   return (
     <img

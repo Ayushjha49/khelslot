@@ -10,18 +10,18 @@ export function BookingCard({ booking }: { booking: Booking }) {
   return (
     <Link
       to={`/bookings/${booking.id}`}
-      className="block rounded-lg border border-slate-200 bg-white p-4 hover:border-emerald-600"
+      className="block rounded-2xl border border-border bg-surface p-4 hover:border-accent-ink"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="font-semibold text-slate-900">
+        <h3 className="font-semibold text-ink">
           {booking.venue.name} · {booking.court.name}
         </h3>
         <BookingStatusBadge status={booking.status} />
       </div>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-muted">
         {formatKathmanduTimeRange(booking.startsAt, booking.endsAt)}
       </p>
-      <p className="text-sm font-medium text-slate-900">{formatRupees(booking.pricePaisa)}</p>
+      <p className="text-sm font-medium text-ink">{formatRupees(booking.pricePaisa)}</p>
     </Link>
   );
 }

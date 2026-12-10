@@ -14,7 +14,7 @@ export function VenueGallery({ images, venueName }: { images: string[]; venueNam
         url={selectedImage}
         venueName={venueName}
         widthPx={1200}
-        className="aspect-video w-full rounded-lg"
+        className="aspect-video w-full rounded-2xl"
       />
       {images.length > 1 && (
         <ul className="flex gap-2 overflow-x-auto pb-1">
@@ -25,8 +25,8 @@ export function VenueGallery({ images, venueName }: { images: string[]; venueNam
                 onClick={() => setSelectedIndex(index)}
                 aria-label={`Show photo ${index + 1} of ${images.length}`}
                 aria-pressed={index === selectedIndex}
-                className={`block overflow-hidden rounded-md border-2 focus:ring-2 focus:ring-emerald-600/40 focus:outline-none ${
-                  index === selectedIndex ? 'border-emerald-600' : 'border-transparent'
+                className={`block overflow-hidden rounded-xl border-2 focus:ring-2 focus:ring-accent-ink/30 focus:outline-none ${
+                  index === selectedIndex ? 'border-accent-ink' : 'border-transparent'
                 }`}
               >
                 <img

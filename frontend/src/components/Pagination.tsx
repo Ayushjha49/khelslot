@@ -1,3 +1,5 @@
+import { buttonClass } from './ui-classes';
+
 type PaginationProps = {
   page: number;
   totalPages: number;
@@ -8,25 +10,24 @@ type PaginationProps = {
 export function Pagination({ page, totalPages, onPageChange }: PaginationProps) {
   if (totalPages <= 1) return null;
 
-  const buttonClass =
-    'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50';
+  const pageButtonClass = buttonClass('outline', 'px-4 py-2');
 
   return (
     <nav aria-label="Pagination" className="flex items-center justify-center gap-4">
       <button
         type="button"
-        className={buttonClass}
+        className={pageButtonClass}
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
         ‹ Previous
       </button>
-      <span className="text-sm text-slate-600" aria-current="page">
+      <span className="text-sm text-muted" aria-current="page">
         Page {page} of {totalPages}
       </span>
       <button
         type="button"
-        className={buttonClass}
+        className={pageButtonClass}
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >

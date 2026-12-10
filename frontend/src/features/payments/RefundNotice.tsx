@@ -11,7 +11,7 @@ type RefundNoticeProps = {
 /** Shown when a payment is waiting to be refunded (payment status REFUND_REQUIRED). */
 export function RefundNotice({ bookingStatus, amountPaisa }: RefundNoticeProps) {
   return (
-    <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+    <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-ink">
       {bookingStatus === 'CANCELLED'
         ? // The player cancelled the booking themselves (paid, then cancelled before the deadline).
           `You cancelled this booking. Your payment of ${formatRupees(amountPaisa)} will be refunded to your Khalti account.`

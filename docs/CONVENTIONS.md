@@ -64,6 +64,10 @@ Controllers never call Prisma directly. Services never touch `req`/`res`.
   Convert only at the edges (slot generation and display). All timezone logic lives in one helper file (`backend/src/lib/time.ts`).
 - Secrets live in `.env` (never committed). Keep `.env.example` up to date.
 - Small, readable functions with meaningful names (see [Naming](#naming)). Comments explain **why**, not what.
+- **Design tokens:** colours and fonts are defined once, in `frontend/src/index.css` (`@theme`). Use the token
+  classes (`bg-surface`, `text-muted`, `bg-accent`, `text-accent-ink`…), never raw colour classes (`emerald-600`,
+  `slate-500`) or hex values. Lime (`accent`) is **only a fill** (primary button, selected slot/date/court) with ink
+  text on it, never text on a light background; use `accent-ink` for accent-coloured text.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
 
 ## Naming

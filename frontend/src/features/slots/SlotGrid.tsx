@@ -1,7 +1,7 @@
 import type { Slot } from '../../api/api-types';
 import { formatKathmanduTime } from '../../lib/kathmandu-date';
 import { formatRupees } from '../../lib/money';
-import { SLOT_STATUS_STYLES } from './slot-status-styles';
+import { SELECTED_SLOT_CLASS, SLOT_STATUS_STYLES } from './slot-status-styles';
 
 type SlotGridProps = {
   slots: Slot[];
@@ -9,6 +9,9 @@ type SlotGridProps = {
   selectedStartsAt: string | null;
   onSlotSelect: (slot: Slot) => void;
 };
+
+const TILE_CLASS =
+  'flex min-h-[76px] w-full flex-col justify-center rounded-xl border px-3 py-2 text-left text-sm';
 
 /**
  * The day's slots as tiles: time, price and status. Available tiles are buttons; the rest are
@@ -23,13 +26,13 @@ export function SlotGrid({ slots, selectedStartsAt, onSlotSelect }: SlotGridProp
         const isSelected = slot.startsAt === selectedStartsAt;
         const content = (
           <>
-            <p className="font-semibold">
+            <span className="font-semibold">
               {formatKathmanduTime(slot.startsAt)} – {formatKathmanduTime(slot.endsAt)}
-            </p>
-            <p className={isAvailable ? '' : 'line-through decoration-1'}>
+            </span>
+            <span className={style.isPriceStruck ? 'line-through decoration-1' : ''}>
               {formatRupees(slot.pricePaisa)}
-            </p>
-            <p className="text-xs">{isSelected ? 'Selected' : style.label}</p>
+            </span>
+            <span className="text-xs font-medium">{isSelected ? 'Selected' : style.label}</span>
           </>
         );
         return (
@@ -39,18 +42,14 @@ export function SlotGrid({ slots, selectedStartsAt, onSlotSelect }: SlotGridProp
                 type="button"
                 onClick={() => onSlotSelect(slot)}
                 aria-pressed={isSelected}
-                className={`w-full rounded-md border px-3 py-2 text-left text-sm focus:ring-2 focus:ring-emerald-600/40 focus:outline-none ${
-                  isSelected
-                    ? 'border-emerald-700 bg-emerald-600 text-white'
-                    : `${style.className} hover:border-emerald-600`
+                className={`${TILE_CLASS} transition-colors ${
+                  isSelected ? SELECTED_SLOT_CLASS : `${style.className} hover:border-accent-ink`
                 }`}
               >
                 {content}
               </button>
             ) : (
-              <div className={`rounded-md border px-3 py-2 text-sm ${style.className}`}>
-                {content}
-              </div>
+              <div className={`${TILE_CLASS} ${style.className}`}>{content}</div>
             )}
           </li>
         );

@@ -26,7 +26,7 @@ export function BookingPage() {
   const cancel = useCancelBooking();
   const pay = usePayWithKhalti();
 
-  if (isPending) return <p className="text-slate-500">Loading booking…</p>;
+  if (isPending) return <p className="text-muted">Loading booking…</p>;
   if (error) return <ErrorMessage message={getApiErrorMessage(error)} />;
 
   // Set only while the hold runs; the API reports a lapsed hold as EXPIRED.
@@ -42,29 +42,29 @@ export function BookingPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <Link to="/bookings" className="text-sm text-emerald-700 underline">
+      <Link to="/bookings" className="text-sm text-accent-ink underline">
         ← My bookings
       </Link>
 
-      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h1 className="text-xl font-bold text-slate-900">{booking.venue.name}</h1>
+          <h1 className="text-xl font-bold text-ink">{booking.venue.name}</h1>
           <BookingStatusBadge status={booking.status} />
         </div>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-slate-500">Court</dt>
+          <dt className="text-muted">Court</dt>
           <dd>{booking.court.name}</dd>
-          <dt className="text-slate-500">When</dt>
+          <dt className="text-muted">When</dt>
           <dd>{formatKathmanduTimeRange(booking.startsAt, booking.endsAt)}</dd>
-          <dt className="text-slate-500">Where</dt>
+          <dt className="text-muted">Where</dt>
           <dd>{booking.venue.address}</dd>
-          <dt className="text-slate-500">Price</dt>
+          <dt className="text-muted">Price</dt>
           <dd className="font-semibold">{formatRupees(booking.pricePaisa)}</dd>
         </dl>
 
         {holdExpiresAt && (
-          <div className="space-y-3 rounded-md bg-amber-50 p-4">
+          <div className="space-y-3 rounded-xl bg-warning-soft p-4">
             <HoldCountdown
               holdExpiresAt={holdExpiresAt}
               // The server has the final word: refetch, and it reports EXPIRED.
@@ -91,11 +91,11 @@ export function BookingPage() {
         )}
 
         {booking.status === 'EXPIRED' && (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             The 10-minute hold ran out, so the slot was released.{' '}
             <Link
               to={`/venues/${booking.venue.slug}?court=${booking.court.id}`}
-              className="text-emerald-700 underline"
+              className="text-accent-ink underline"
             >
               Book again
             </Link>
@@ -110,7 +110,7 @@ export function BookingPage() {
           </Button>
         )}
         {booking.status === 'CONFIRMED' && !booking.canCancel && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Online cancellation closes 6 hours before the game. Please call the venue.
           </p>
         )}

@@ -82,16 +82,16 @@ export function VenuePhotosSection({ venue }: { venue: Venue }) {
       {venue.images.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {venue.images.map((url, index) => (
-            <li key={url} className="space-y-2 rounded-md border border-slate-200 bg-white p-2">
+            <li key={url} className="space-y-2 rounded-xl border border-border bg-surface p-2">
               <img src={url} alt="" className="aspect-video w-full rounded object-cover" />
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {index === 0 ? (
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-ink">
                     Cover
                   </span>
                 ) : (
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     className="px-2 py-1"
                     disabled={isBusy}
                     onClick={() => handleMakeCover(url)}
@@ -112,11 +112,11 @@ export function VenuePhotosSection({ venue }: { venue: Venue }) {
           ))}
         </ul>
       ) : (
-        <p className="text-slate-600">No photos yet. The first photo is shown as the cover.</p>
+        <p className="text-muted">No photos yet. The first photo is shown as the cover.</p>
       )}
 
       {spaceLeft > 0 ? (
-        <label className="inline-block cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 has-disabled:cursor-not-allowed has-disabled:opacity-60">
+        <label className="inline-block cursor-pointer rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-booked has-disabled:cursor-not-allowed has-disabled:opacity-60">
           {upload.isPending ? 'Uploading…' : 'Add photos'}
           <input
             type="file"
@@ -128,9 +128,9 @@ export function VenuePhotosSection({ venue }: { venue: Venue }) {
           />
         </label>
       ) : (
-        <p className="text-sm text-slate-500">Maximum of {MAX_PHOTOS} photos reached.</p>
+        <p className="text-sm text-muted">Maximum of {MAX_PHOTOS} photos reached.</p>
       )}
-      <p className="text-xs text-slate-500">JPG, PNG or WebP, up to 5 MB each.</p>
+      <p className="text-xs text-muted">JPG, PNG or WebP, up to 5 MB each.</p>
 
       {fileError && <ErrorMessage message={fileError} />}
       {error && <ErrorMessage message={describeError(error)} />}

@@ -1,1 +1,64 @@
 @import 'tailwindcss';
+
+/*
+ * "Midnight Pitch – light" design tokens: the ONE place colours and fonts are defined
+ * (docs/CONVENTIONS.md, design tokens). Components use the generated classes (`bg-surface`,
+ * `text-muted`, `bg-accent`…), never raw colours, so a dark theme later only redefines these values.
+ *
+ * Contrast (WCAG, ≥ 4.5:1 for text) was measured for every text/background pair used:
+ *   - accent (lime) is ONLY a fill, always with ink text on it (15:1); as text on white it's 1.3:1;
+ *   - held (amber) is ONLY the dashed border of "On hold" tiles (2.9:1 is too low for text);
+ *   - accent-ink 7.1:1 on surface, muted 5.8:1 on bg, booked-ink 4.9:1 on booked.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #f5f7f2; /* page background */
+  --color-surface: #ffffff; /* cards, header, forms */
+  --color-border: #e1e6dc;
+  --color-ink: #0b0f14; /* main text, dark buttons */
+  --color-muted: #56626d; /* secondary text */
+  --color-accent: #c6f432; /* lime: fills only (primary button, selected slot/date/court) */
+  --color-accent-ink: #3f6212; /* olive: the accent as text (logo "Slot", eyebrows, links) */
+  --color-accent-soft: #eef8d0; /* light lime tint behind accent-ink text (success badges) */
+  --color-pitch: #0f2a1c; /* pitch graphic and photo placeholders */
+  --color-booked: #ecefe8; /* booked / past slot tint */
+  --color-booked-ink: #5d6873;
+  --color-held: #d18a12; /* "On hold" dashed border only */
+
+  /* Semantic colours not in the design spec, kept as tokens so a dark theme can restyle them too. */
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-warning-ink: #7a4a00;
+  --color-warning-soft: #fff7e6;
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+  }
+
+  /* Big titles are set a little tighter, as display type usually is. */
+  h1 {
+    letter-spacing: -0.02em;
+  }
+
+  /* Checkboxes and radios take the brand colour instead of the browser's blue. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-accent-ink);
+  }
+
+  /* One visible focus style for keyboard users everywhere (mouse clicks don't show it). */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-ink;
+  }
+}

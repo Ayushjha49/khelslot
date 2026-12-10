@@ -27,7 +27,7 @@ function toPrice(value: string): number | null {
 /** Search, area, price range and sort. Stacks on phones, one row on wide screens. */
 export function VenueFilterBar({ filters, onChange }: VenueFilterBarProps) {
   return (
-    <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1.3fr]">
+    <div className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1.3fr]">
       <div className="sm:col-span-2 lg:col-span-1">
         <VenueSearchInput value={filters.search} onSearch={(search) => onChange({ search })} />
       </div>

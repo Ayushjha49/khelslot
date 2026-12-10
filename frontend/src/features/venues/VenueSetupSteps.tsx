@@ -14,11 +14,7 @@ export function VenueSetupSteps({ currentTab }: { currentTab: VenueTab }) {
             key={tab.id}
             aria-current={isCurrent ? 'step' : undefined}
             className={
-              isCurrent
-                ? 'font-semibold text-emerald-700'
-                : isDone
-                  ? 'text-slate-700'
-                  : 'text-slate-400'
+              isCurrent ? 'font-semibold text-accent-ink' : isDone ? 'text-ink' : 'text-muted'
             }
           >
             {isDone ? '✓' : index + 1}. {tab.label}

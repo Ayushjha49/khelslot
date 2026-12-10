@@ -23,14 +23,14 @@ export function DateStrip({ dates, selectedDate, onDateSelect }: DateStripProps)
             type="button"
             onClick={() => onDateSelect(date)}
             aria-pressed={isSelected}
-            className={`flex min-w-16 shrink-0 flex-col items-center rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600/40 focus:outline-none ${
+            className={`flex min-w-16 shrink-0 flex-col items-center rounded-xl border px-3 py-2 text-sm transition-colors ${
               isSelected
-                ? 'border-emerald-600 bg-emerald-600 text-white'
-                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                ? 'border-accent bg-accent text-ink'
+                : 'border-border bg-surface text-ink hover:border-accent-ink'
             }`}
           >
             <span className="font-medium">{index === 0 ? 'Today' : weekday}</span>
-            <span className={isSelected ? 'text-emerald-50' : 'text-slate-500'}>{dayMonth}</span>
+            <span className={isSelected ? 'text-ink' : 'text-muted'}>{dayMonth}</span>
           </button>
         );
       })}

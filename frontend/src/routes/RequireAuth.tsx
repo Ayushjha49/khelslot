@@ -21,7 +21,7 @@ export function RequireAuth({ children, roles }: RequireAuthProps) {
 
   // Don't decide before the startup refresh finishes, or every reload would redirect to /login.
   if (status === 'loading') {
-    return <p className="text-slate-500">Loading…</p>;
+    return <p className="text-muted">Loading…</p>;
   }
 
   if (!user) {
@@ -34,12 +34,12 @@ export function RequireAuth({ children, roles }: RequireAuthProps) {
 
   if (roles && !roles.includes(user.role)) {
     return (
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-6">
-        <h1 className="text-lg font-semibold text-amber-900">Not allowed</h1>
-        <p className="mt-1 text-amber-800">
+      <div className="rounded-2xl border border-held bg-warning-soft p-6">
+        <h1 className="text-lg font-semibold text-warning-ink">Not allowed</h1>
+        <p className="mt-1 text-warning-ink">
           This page is only for {roles.join(' / ').toLowerCase()} accounts.
         </p>
-        <Link to="/" className="mt-3 inline-block text-emerald-700 underline">
+        <Link to="/" className="mt-3 inline-block text-accent-ink underline">
           Back to home
         </Link>
       </div>
