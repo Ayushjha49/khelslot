@@ -326,7 +326,11 @@ const REVIEWS = [
   { rating: 4, comment: 'Good court, parking was a bit tight in the evening.' },
   { rating: 5, comment: 'Clean changing rooms and friendly staff.' },
   { rating: 4, comment: 'Nice place, the café is a bonus.' },
-  { rating: 3, comment: 'Turf is getting worn near the goals, but okay overall.' },
+  {
+    rating: 3,
+    comment: 'Turf is getting worn near the goals, but okay overall.',
+    ownerReply: 'Thanks for the honest feedback! New turf goes in at the end of the month.',
+  },
   { rating: 5, comment: 'Best futsal in the area, easy online booking.' },
   { rating: 4, comment: 'Started on time, good ball provided.' },
   { rating: 5, comment: 'Perfect for our weekly office match.' },
@@ -565,11 +569,17 @@ async function main(): Promise<void> {
         }
       }
 
-      // Reviews: only on completed online bookings (the same rule Stage 11 will enforce)
+      // Reviews: only on completed online bookings (the rule in modules/reviews/review-eligibility.ts)
       for (const [index, review] of REVIEWS.entries()) {
         const target = reviewable[index];
         if (!target) break;
-        await tx.review.create({ data: { ...target, ...review } });
+        await tx.review.create({
+          data: {
+            ...target,
+            ...review,
+            ownerRepliedAt: review.ownerReply ? addMinutes(now, -60) : null,
+          },
+        });
       }
 
       return {

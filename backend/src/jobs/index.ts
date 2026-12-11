@@ -1,4 +1,5 @@
 import { startBookingRemindersJob } from './booking-reminders.job.js';
+import { startCompleteBookingsJob } from './complete-bookings.job.js';
 import { startCleanupRefreshTokensJob } from './cleanup-refresh-tokens.job.js';
 import { startExpireHoldsJob } from './expire-holds.job.js';
 import { startRecheckPaymentsJob } from './recheck-payments.job.js';
@@ -13,4 +14,5 @@ export function startJobs() {
   startBookingRemindersJob();
   startRecheckPaymentsJob();
   startCleanupRefreshTokensJob();
+  startCompleteBookingsJob();
 }

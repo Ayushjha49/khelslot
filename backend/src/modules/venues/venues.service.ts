@@ -187,6 +187,9 @@ const ORDER_BY_SQL: Record<VenueSort, Prisma.Sql> = {
   'price-asc': Prisma.sql`"startingPricePaisa" ASC NULLS LAST, v.id`,
   'price-desc': Prisma.sql`"startingPricePaisa" DESC NULLS LAST, v.id`,
   name: Prisma.sql`v.name ASC, v.id`,
+  // Plain average, then the number of reviews: at 4.8 the venue with 40 reviews beats the one with
+  // 2. Unrated venues last. (A weighted "Bayesian" average was considered; see LEARNING notes.)
+  rating: Prisma.sql`"averageRating" DESC NULLS LAST, "reviewCount" DESC, v.id`,
 };
 
 /** In ILIKE, % and _ are wildcards: escape them so searching "50%" matches the text "50%". */
@@ -303,6 +306,18 @@ export async function getPublicVenueBySlug(slug: string) {
     startingPricePaisa: minOrNull(pricingRules.map((rule) => rule.pricePaisa)),
   }));
   return { ...venue, ...stats, courts };
+}
+
+/** The id of a publicly visible venue, for things listed under its slug (reviews). 404 if hidden. */
+export async function getPublicVenueIdBySlug(slug: string): Promise<string> {
+  const venue = await prisma.venue.findFirst({
+    where: { slug, ...PUBLIC_VENUE_WHERE },
+    select: { id: true },
+  });
+  if (!venue) {
+    throw new AppError(404, 'Venue not found', 'NOT_FOUND');
+  }
+  return venue.id;
 }
 
 function minOrNull(values: number[]): number | null {

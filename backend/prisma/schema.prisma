@@ -286,14 +286,20 @@ model Review {
   userId    String   @map("user_id") @db.Uuid
   // Unique: one review per booking, and a review always proves the player actually played.
   bookingId String   @unique @map("booking_id") @db.Uuid
-  rating    Int // 1–5, validated by Zod (Stage 11)
-  comment   String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  // 1–5. Zod checks it at the API; the `reviews_rating_range` CHECK constraint (raw SQL in
+  // migration 20261211034046_review_owner_reply) guards every other path, like the seed.
+  rating         Int
+  comment        String?
+  // The venue owner's one public answer. Replying again overwrites it.
+  ownerReply     String?   @map("owner_reply")
+  ownerRepliedAt DateTime? @map("owner_replied_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   venue   Venue   @relation(fields: [venueId], references: [id], onDelete: Restrict)
   user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 
-  @@index([venueId])
+  // A venue's reviews, newest first (the venue page list).
+  @@index([venueId, createdAt])
   @@map("reviews")
 }

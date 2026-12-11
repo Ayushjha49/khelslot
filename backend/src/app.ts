@@ -15,6 +15,11 @@ import { venueCalendarRouter } from './modules/calendar/calendar.routes.js';
 import { courtsRouter, venueCourtsRouter } from './modules/courts/courts.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { paymentsRouter } from './modules/payments/payments.routes.js';
+import {
+  myVenueReviewsRouter,
+  reviewsRouter,
+  venueReviewsRouter,
+} from './modules/reviews/reviews.routes.js';
 import { courtSlotsRouter } from './modules/slots/slots.routes.js';
 import { venueStatsRouter } from './modules/stats/stats.routes.js';
 import { uploadsRouter } from './modules/uploads/uploads.routes.js';
@@ -32,6 +37,7 @@ app.use(cookieParser());
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/venues/:venueId/courts', venueCourtsRouter);
+app.use('/api/venues/:slug/reviews', venueReviewsRouter);
 app.use('/api/venues', venuesRouter);
 app.use('/api/courts', courtsRouter);
 app.use('/api/courts', courtSlotsRouter);
@@ -40,10 +46,12 @@ app.use('/api/courts/:courtId/blocks', courtBlocksRouter);
 app.use('/api/blocks', blocksRouter);
 app.use('/api/me/venues/:venueId/calendar', venueCalendarRouter);
 app.use('/api/me/venues/:venueId/stats', venueStatsRouter);
+app.use('/api/me/venues/:venueId/reviews', myVenueReviewsRouter);
 app.use('/api/me/venues', myVenuesRouter);
 app.use('/api/bookings', bookingsRouter);
 app.use('/api/me/bookings', myBookingsRouter);
 app.use('/api/payments', paymentsRouter);
+app.use('/api/reviews', reviewsRouter);
 app.use('/api/uploads', uploadsRouter);
 
 // Order matters: these two run only if no router above handled the request (or one threw).
