@@ -51,6 +51,9 @@ export function VenueDashboardPage() {
             <Link to={`/owner/venues/${venueId}`} className={TEXT_LINK_CLASS}>
               Edit venue
             </Link>
+            <Link to={`/owner/venues/${venueId}/reviews`} className={TEXT_LINK_CLASS}>
+              Reviews
+            </Link>
             <Link to={`/owner/venues/${venueId}/calendar`} className={buttonClass('primary')}>
               Open calendar
             </Link>

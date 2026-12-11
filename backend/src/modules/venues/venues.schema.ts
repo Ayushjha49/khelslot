@@ -73,7 +73,7 @@ export type UpdateVenueInput = z.infer<typeof updateVenueSchema>;
 
 // ─── Public browsing ─────────────────────────────────────────────────────────
 
-export const VENUE_SORTS = ['newest', 'price-asc', 'price-desc', 'name'] as const;
+export const VENUE_SORTS = ['newest', 'price-asc', 'price-desc', 'name', 'rating'] as const;
 export const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 50;
 

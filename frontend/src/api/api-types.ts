@@ -181,10 +181,37 @@ export type Booking = {
   createdAt: string;
   updatedAt: string;
   canCancel: boolean;
+  /** True once the game is COMPLETED and not reviewed yet (the backend's rule). */
+  canReview: boolean;
+  /** The player's own rating of this game, once given. */
+  review: { id: string; rating: number } | null;
   court: { id: string; name: string };
   venue: { id: string; name: string; slug: string; area: string; address: string };
   /** The most recent payment attempt, if any. */
   latestPayment: PaymentSummary | null;
+};
+
+// ─── Reviews ─────────────────────────────────────────────────────────────────
+
+/** One review as the API shows it publicly. Every review comes from a completed booking. */
+export type Review = {
+  id: string;
+  rating: number; // 1–5
+  comment: string | null;
+  authorName: string; // "Sita S."
+  playedAt: string;
+  courtName: string;
+  ownerReply: string | null;
+  ownerRepliedAt: string | null;
+  createdAt: string;
+};
+
+/** GET /api/venues/:slug/reviews and /api/me/venues/:venueId/reviews. */
+export type VenueReviewList = {
+  reviews: Review[];
+  /** How many reviews gave each star, keys "1" … "5". */
+  ratingCounts: Record<string, number>;
+  pagination: Pagination;
 };
 
 /** GET /api/me/bookings. */

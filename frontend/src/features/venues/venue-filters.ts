@@ -20,6 +20,7 @@ export const VENUE_SORT_OPTIONS = [
   { value: 'price-asc', label: 'Price: low to high' },
   { value: 'price-desc', label: 'Price: high to low' },
   { value: 'name', label: 'Name (A–Z)' },
+  { value: 'rating', label: 'Top rated' },
 ] as const;
 
 export type VenueSort = (typeof VENUE_SORT_OPTIONS)[number]['value'];

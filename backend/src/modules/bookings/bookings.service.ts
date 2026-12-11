@@ -21,6 +21,7 @@ import {
   slotTakenError,
 } from './slot-guards.js';
 import type { CreateBookingInput } from './bookings.schema.js';
+import { checkReviewEligibility } from '../reviews/review-eligibility.js';
 
 // What every booking response carries: enough to show it without another request.
 export const bookingInclude = {
@@ -37,6 +38,8 @@ export const bookingInclude = {
     orderBy: { createdAt: 'desc' },
     take: 1,
   },
+  // Whether (and how) the player already rated this game, for "Rate this game" on My bookings.
+  review: { select: { id: true, rating: true } },
 } satisfies Prisma.BookingInclude;
 
 type BookingWithCourt = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
@@ -58,6 +61,7 @@ export function toBookingView(booking: BookingWithCourt, now: Date) {
     ...rest,
     status: getEffectiveStatus(booking, now),
     canCancel: checkCancellation(booking, now).isAllowed,
+    canReview: checkReviewEligibility(booking).isAllowed,
     court: { id: court.id, name: court.name },
     venue: court.venue,
     latestPayment: payments[0] ?? null,

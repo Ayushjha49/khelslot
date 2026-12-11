@@ -5,6 +5,7 @@ import { getApiErrorMessage } from '../api/api-client';
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { COURT_TYPE_OPTIONS } from '../features/courts/court-schemas';
+import { VenueReviewsSection } from '../features/reviews/VenueReviewsSection';
 import { CourtAvailability } from '../features/slots/CourtAvailability';
 import { VenueGallery } from '../features/venues/VenueGallery';
 import { VenueRating } from '../features/venues/VenueRating';
@@ -174,6 +175,12 @@ export function VenueDetailPage() {
           </ul>
         )}
       </section>
+
+      <VenueReviewsSection
+        slug={venue.slug}
+        averageRating={venue.averageRating}
+        reviewCount={venue.reviewCount}
+      />
     </article>
   );
 }

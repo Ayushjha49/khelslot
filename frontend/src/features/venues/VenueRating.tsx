@@ -1,4 +1,4 @@
-/** "★ 4.5 (12)", or "No reviews yet". Reviews themselves arrive in a later stage. */
+/** "★ 4.5 (12 reviews)", or "No reviews yet". The reviews themselves: features/reviews/. */
 export function VenueRating({
   averageRating,
   reviewCount,
@@ -11,7 +11,7 @@ export function VenueRating({
   }
   return (
     <span className="text-sm text-ink">
-      <span aria-hidden="true" className="text-held">
+      <span aria-hidden="true" className="text-star">
         ★
       </span>{' '}
       <span className="sr-only">Rated </span>
