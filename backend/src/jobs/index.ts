@@ -1,0 +1,12 @@
+import { startBookingRemindersJob } from './booking-reminders.job.js';
+import { startExpireHoldsJob } from './expire-holds.job.js';
+
+/**
+ * Every background job, started once from server.ts (never from app.ts, which tests import).
+ * They run inside the API process; each is idempotent or claims its rows first, so even several
+ * API instances running them at the same time stay correct.
+ */
+export function startJobs() {
+  startExpireHoldsJob();
+  startBookingRemindersJob();
+}

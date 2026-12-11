@@ -222,21 +222,23 @@ model Block {
 // ─── Bookings & payments ─────────────────────────────────────────────────────
 
 model Booking {
-  id            String        @id @default(uuid()) @db.Uuid
-  courtId       String        @map("court_id") @db.Uuid
+  id             String        @id @default(uuid()) @db.Uuid
+  courtId        String        @map("court_id") @db.Uuid
   // Null for walk-ins (phone/front-desk customers without an account).
-  userId        String?       @map("user_id") @db.Uuid
-  startsAt      DateTime      @map("starts_at") @db.Timestamptz
-  endsAt        DateTime      @map("ends_at") @db.Timestamptz
+  userId         String?       @map("user_id") @db.Uuid
+  startsAt       DateTime      @map("starts_at") @db.Timestamptz
+  endsAt         DateTime      @map("ends_at") @db.Timestamptz
   // Copied at booking time, so later price changes don't rewrite history.
-  pricePaisa    Int           @map("price_paisa")
-  status        BookingStatus @default(PENDING)
-  source        BookingSource @default(ONLINE)
-  holdExpiresAt DateTime?     @map("hold_expires_at") @db.Timestamptz
-  customerName  String?       @map("customer_name") // walk-ins only
-  customerPhone String?       @map("customer_phone") // walk-ins only
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  pricePaisa     Int           @map("price_paisa")
+  status         BookingStatus @default(PENDING)
+  source         BookingSource @default(ONLINE)
+  holdExpiresAt  DateTime?     @map("hold_expires_at") @db.Timestamptz
+  customerName   String?       @map("customer_name") // walk-ins only
+  customerPhone  String?       @map("customer_phone") // walk-ins only
+  // Set when the 2-hour reminder email is claimed by the reminder job, so it is sent at most once.
+  reminderSentAt DateTime?     @map("reminder_sent_at") @db.Timestamptz
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
   // Restrict: bookings are money history; never delete them as a side effect.
   court    Court     @relation(fields: [courtId], references: [id], onDelete: Restrict)

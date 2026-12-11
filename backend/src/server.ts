@@ -3,7 +3,7 @@ import { env } from './config/env.js';
 import { createServer } from 'node:http';
 
 import { app } from './app.js';
-import { startExpireHoldsJob } from './jobs/expire-holds.job.js';
+import { startJobs } from './jobs/index.js';
 import { initSocketServer } from './lib/socket.js';
 
 // One HTTP server for both: Express answers normal requests, Socket.io takes over the
@@ -16,4 +16,4 @@ httpServer.listen(env.PORT, () => {
 });
 
 // Background jobs start here, not in app.ts: tests import `app` and must not run cron timers.
-startExpireHoldsJob();
+startJobs();

@@ -20,6 +20,7 @@ import {
   toBookingView,
   toVenueBookingEvent,
 } from '../bookings/bookings.service.js';
+import { fireAndForget, notifyBookingConfirmed } from '../notifications/notifications.service.js';
 import { interpretKhaltiStatus } from './khalti-status.js';
 
 /**
@@ -165,6 +166,25 @@ export async function verifyKhaltiPayment(userId: string, pidx: string, now = ne
   if (payment.booking.userId !== userId) {
     throw new AppError(403, 'This is not your payment', 'FORBIDDEN');
   }
+  return settleKhaltiPayment(payment, now);
+}
+
+/**
+ * The part of verify that doesn't care who is asking: ask Khalti, record the answer, confirm the
+ * booking if it was paid. Used by the verify endpoint (after its ownership check) and by the
+ * re-check job for players who paid but never came back to our callback page.
+ */
+export async function settleKhaltiPayment(
+  payment: {
+    id: string;
+    pidx: string;
+    bookingId: string;
+    amountPaisa: number;
+    status: PaymentStatus;
+  },
+  now = new Date(),
+) {
+  const { pidx } = payment;
   if (payment.status !== PaymentStatus.INITIATED) {
     return getPaymentResult(payment.id, now);
   }
@@ -244,6 +264,10 @@ export async function verifyKhaltiPayment(userId: string, pidx: string, now = ne
   if (didConfirm) {
     emitSlotUpdated(result.booking.court.id, result.booking.startsAt);
     emitVenueBookingEvent('booking:confirmed', toVenueBookingEvent(result.booking));
+    fireAndForget(
+      notifyBookingConfirmed(result.booking.id),
+      `confirmation emails for booking ${result.booking.id}`,
+    );
   }
   return result;
 }
