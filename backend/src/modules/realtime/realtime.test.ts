@@ -195,6 +195,17 @@ describe('court rooms (live slot grid)', () => {
     const answer = await viewer.emitWithAck('court:join', { courtId: 'nope', date: '2026-02-30' });
     expect(answer).toMatchObject({ success: false, error: { code: 'VALIDATION_ERROR' } });
   });
+
+  it('refuses commands past the per-connection budget, without dropping the connection', async () => {
+    const viewer = await connect();
+    const join = { courtId, date: tomorrow };
+    const answers = await Promise.all(
+      Array.from({ length: 31 }, () => viewer.emitWithAck('court:join', join)),
+    );
+    expect(answers.slice(0, 30).every((answer) => answer.success)).toBe(true);
+    expect(answers[30]).toMatchObject({ success: false, error: { code: 'TOO_MANY_REQUESTS' } });
+    expect(viewer.connected).toBe(true);
+  });
 });
 
 describe('connection auth', () => {

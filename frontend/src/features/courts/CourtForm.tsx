@@ -6,12 +6,8 @@ import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { SelectField } from '../../components/SelectField';
 import { TextField } from '../../components/TextField';
-import {
-  COURT_TYPE_OPTIONS,
-  type CourtFormValues,
-  courtFormSchema,
-  SLOT_DURATION_OPTIONS,
-} from './court-schemas';
+import { COURT_TYPE_OPTIONS, SLOT_DURATION_OPTIONS } from './court-options';
+import { type CourtFormValues, courtFormSchema } from './court-schemas';
 
 type CourtFormProps = {
   defaultValues?: CourtFormValues;

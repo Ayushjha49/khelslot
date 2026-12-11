@@ -62,6 +62,7 @@ export function VenueCalendarPage() {
 
   return (
     <div className="space-y-6">
+      <title>Calendar · KhelSlot</title>
       <div className="space-y-2">
         <Link to="/owner" className="text-sm text-accent-ink hover:underline">
           ← My venues

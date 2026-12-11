@@ -1,8 +1,12 @@
 import cron from 'node-cron';
 
 import { BookingStatus } from '../generated/prisma/client.js';
+import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import { emitSlotUpdated } from '../lib/socket.js';
+
+// Every line this job logs carries `job: 'expire-holds'`, so its runs can be filtered in the logs.
+const log = logger.child({ job: 'expire-holds' });
 
 /**
  * Turns lapsed holds (PENDING past holdExpiresAt) into EXPIRED. Returns how many it changed.
@@ -38,10 +42,10 @@ export function startExpireHoldsJob() {
     async () => {
       try {
         const count = await expireStaleHolds();
-        if (count > 0) console.log(`[expire-holds] expired ${count} hold(s)`);
+        if (count > 0) log.info(`expired ${count} hold(s)`);
       } catch (error) {
         // A failed run (e.g. DB briefly down) must not crash the API; the next minute retries.
-        console.error('[expire-holds] failed', error);
+        log.error({ err: error }, 'job run failed');
       }
     },
     // Skip a run if the previous one is somehow still going, instead of piling up.

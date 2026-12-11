@@ -7,16 +7,18 @@ import { z } from 'zod';
  * instead of failing later in some unrelated request.
  */
 // `CLOUDINARY_API_KEY=` (empty, as in .env.example) means "not set", not "set to an empty string".
-const optionalString = z.preprocess(
-  (value) => (value === '' ? undefined : value),
-  z.string().min(1).optional(),
-);
+function optional<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+}
+const optionalString = optional(z.string().min(1));
 
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     // Env vars are always strings; `coerce` turns "4000" into the number 4000.
     PORT: z.coerce.number().int().positive().default(4000),
+    // Optional: defaults to `info` (and `silent` in tests). `debug` shows more, `warn` shows less.
+    LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
 
     // Required, no default: if missing, crash at startup instead of failing quietly later.
     FRONTEND_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
@@ -48,10 +50,7 @@ const envSchema = z
     // sends through a throwaway Ethereal inbox in development (preview links in the API log), and
     // through a no-op JSON transport in tests. Nothing is ever sent for real without these.
     SMTP_HOST: optionalString,
-    SMTP_PORT: z.preprocess(
-      (value) => (value === '' ? undefined : value),
-      z.coerce.number().int().positive().optional(),
-    ),
+    SMTP_PORT: optional(z.coerce.number().int().positive()),
     SMTP_USER: optionalString,
     SMTP_PASS: optionalString,
     // The sender people see. Most real providers only accept a domain you have verified.

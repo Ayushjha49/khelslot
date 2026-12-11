@@ -41,6 +41,7 @@ export function VenueDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <title>Dashboard · KhelSlot</title>
       <div className="space-y-2">
         <Link to="/owner" className="text-sm text-accent-ink hover:underline">
           ← My venues

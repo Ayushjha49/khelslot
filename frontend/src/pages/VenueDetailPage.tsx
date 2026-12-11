@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { getApiErrorMessage } from '../api/api-client';
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
-import { COURT_TYPE_OPTIONS } from '../features/courts/court-schemas';
+import { COURT_TYPE_OPTIONS } from '../features/courts/court-options';
 import { VenueReviewsSection } from '../features/reviews/VenueReviewsSection';
 import { CourtAvailability } from '../features/slots/CourtAvailability';
 import { VenueGallery } from '../features/venues/VenueGallery';

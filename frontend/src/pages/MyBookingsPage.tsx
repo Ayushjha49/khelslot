@@ -27,6 +27,7 @@ export function MyBookingsPage() {
 
   return (
     <div className="space-y-8">
+      <title>My bookings · KhelSlot</title>
       <h1 className="text-2xl font-bold text-ink">My bookings</h1>
 
       {isPending && <p className="text-muted">Loading your bookings…</p>}

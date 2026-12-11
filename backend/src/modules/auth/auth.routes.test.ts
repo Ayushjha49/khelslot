@@ -3,6 +3,7 @@ import request, { type Response } from 'supertest';
 import { describe, expect, it } from 'vitest';
 
 import { app } from '../../app.js';
+import { prisma } from '../../lib/prisma.js';
 import { errorHandler } from '../../middleware/error-handler.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
@@ -53,6 +54,14 @@ describe('POST /api/auth/register', () => {
     expect(res.body.error.code).toBe('EMAIL_TAKEN');
   });
 
+  it('lets only one of two simultaneous sign-ups with the same email win', async () => {
+    // Both requests can pass an "is this email free?" check before either inserts: only the
+    // unique index decides, and the loser must get the same clean 409, not a 500.
+    const results = await Promise.all([registerUser(), registerUser()]);
+    expect(results.map((res) => res.status).sort()).toEqual([201, 409]);
+    expect(await prisma.user.count({ where: { email: 'player@test.com' } })).toBe(1);
+  });
+
   it('does not allow signing up as ADMIN', async () => {
     const res = await registerUser({ role: 'ADMIN' });
 
@@ -97,6 +106,25 @@ describe('POST /api/auth/login', () => {
 });
 
 describe('GET /api/auth/me', () => {
+  it('returns 401 for a valid token whose account no longer exists', async () => {
+    const res = await registerUser();
+    await prisma.user.deleteMany();
+
+    const me = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${res.body.data.accessToken}`);
+    expect(me.status).toBe(401);
+  });
+
+  it('returns 401 for a tampered token', async () => {
+    const res = await registerUser();
+    const token: string = res.body.data.accessToken;
+    const tampered = `${token.slice(0, -2)}${token.endsWith('aa') ? 'bb' : 'aa'}`;
+
+    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${tampered}`);
+    expect(me.status).toBe(401);
+  });
+
   it('returns 401 without a token', async () => {
     const res = await request(app).get('/api/auth/me');
 
@@ -149,6 +177,32 @@ describe('POST /api/auth/refresh', () => {
     const res = await request(app).post('/api/auth/refresh');
     expect(res.status).toBe(401);
   });
+
+  it('returns 401 for a token it never issued', async () => {
+    const res = await request(app).post('/api/auth/refresh').set('Cookie', 'refreshToken=made-up');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('returns 401 for an expired token', async () => {
+    const cookie = getRefreshCookie(await registerUser());
+    await prisma.refreshToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+
+    const res = await request(app).post('/api/auth/refresh').set('Cookie', cookie);
+    expect(res.status).toBe(401);
+    expect(res.body.error.message).toBe('Refresh token expired');
+  });
+
+  it('rotates a token only once when two refreshes race with it', async () => {
+    const cookie = getRefreshCookie(await registerUser());
+    const results = await Promise.all([
+      request(app).post('/api/auth/refresh').set('Cookie', cookie),
+      request(app).post('/api/auth/refresh').set('Cookie', cookie),
+    ]);
+    // The conditional "revoke if not revoked yet" update lets exactly one through.
+    expect(results.filter((res) => res.status === 200)).toHaveLength(1);
+    expect(results.filter((res) => res.status === 401)).toHaveLength(1);
+  });
 });
 
 describe('POST /api/auth/logout', () => {
@@ -160,6 +214,12 @@ describe('POST /api/auth/logout', () => {
 
     const refresh = await request(app).post('/api/auth/refresh').set('Cookie', cookie);
     expect(refresh.status).toBe(401);
+  });
+
+  it('is harmless without a cookie, or with an unknown one', async () => {
+    expect((await request(app).post('/api/auth/logout')).status).toBe(200);
+    const unknown = await request(app).post('/api/auth/logout').set('Cookie', 'refreshToken=nope');
+    expect(unknown.status).toBe(200);
   });
 });
 

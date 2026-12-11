@@ -10,7 +10,7 @@ export function ChartTooltip({ active, payload }: ChartTooltipProps) {
   const row = payload?.[0]?.payload as BarChartRow | undefined;
   if (!active || !row) return null;
   return (
-    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-xl shadow-ink/10">
+    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-xl shadow-shadow/10">
       <p className="font-semibold text-ink">{row.tooltipTitle}</p>
       <p className="text-muted">{row.tooltipValue}</p>
     </div>

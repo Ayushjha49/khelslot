@@ -15,6 +15,7 @@
     "db:studio": "prisma studio",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:db:setup": "docker compose exec -T db sh -c 'createdb -U khelslot khelslot_test 2>/dev/null || echo \"khelslot_test already exists\"' && node --env-file=.env.test node_modules/.bin/prisma migrate deploy",
     "demo:race": "tsx --env-file=.env scripts/race-demo.ts"
   },
@@ -29,10 +30,13 @@
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.6.0",
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
@@ -47,9 +51,11 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "globals": "^17.15.0",
+    "pino-pretty": "^13.2.0",
     "prettier": "^3.10.2",
     "prisma": "7.10.1",
     "socket.io-client": "^4.8.4",
@@ -61,5 +67,9 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "ws": "^8.23.2",
+    "effect": "^3.22.6"
   }
 }

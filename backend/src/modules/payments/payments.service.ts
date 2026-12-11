@@ -9,6 +9,7 @@ import {
   KhaltiError,
   lookupKhaltiPayment,
 } from '../../lib/khalti.js';
+import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { isExclusionConstraintError } from '../../lib/prisma-errors.js';
 import { emitSlotUpdated, emitVenueBookingEvent } from '../../lib/socket.js';
@@ -51,7 +52,7 @@ function assertKhaltiConfigured(): void {
 
 function providerError(error: KhaltiError): AppError {
   // Full details for us (Khalti's body may explain a refusal), a calm message for the player.
-  console.error('[khalti]', error.message, JSON.stringify(error.responseBody));
+  logger.error({ err: error, responseBody: error.responseBody }, 'khalti request failed');
   return new AppError(
     502,
     'Khalti could not be reached or refused the request. Please try again.',
@@ -228,8 +229,9 @@ export async function settleKhaltiPayment(
       // payment for the booking (the money is flagged for refund and we look into it).
       const isAmountCorrect = lookup.totalAmountPaisa === payment.amountPaisa;
       if (!isAmountCorrect) {
-        console.error(
-          `[khalti] amount mismatch for pidx ${pidx}: expected ${payment.amountPaisa}, got ${lookup.totalAmountPaisa}`,
+        logger.error(
+          { pidx, expectedPaisa: payment.amountPaisa, receivedPaisa: lookup.totalAmountPaisa },
+          'khalti amount mismatch',
         );
       }
       const isConfirmed =

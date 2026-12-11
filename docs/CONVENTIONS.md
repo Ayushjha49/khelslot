@@ -8,7 +8,8 @@ How KhelSlot is structured and the rules the code follows.
 |---|---|
 | Language | **TypeScript** everywhere (strict mode) |
 | Frontend | **React + Vite**, **React Router**, **TanStack Query** (server state), **Tailwind CSS**, **React Hook Form + Zod** (`@hookform/resolvers`), **axios** |
-| Backend | **Node.js + Express**, **cors**, **cookie-parser**, **express-rate-limit** |
+| Backend | **Node.js + Express**, **cors**, **cookie-parser**, **express-rate-limit**, **helmet** |
+| Logging | **pino** + **pino-http** (JSON logs with request ids; **pino-pretty** in dev) |
 | Database | **PostgreSQL** with **Prisma ORM** |
 | Validation | **Zod** (shared schemas where sensible) |
 | Auth | JWT access token (short-lived, **jsonwebtoken**) + refresh token in **httpOnly cookie**, passwords hashed with **bcrypt** |
@@ -18,7 +19,7 @@ How KhelSlot is structured and the rules the code follows.
 | Email | **Nodemailer** (Ethereal/Mailtrap in dev) or **Resend** |
 | Jobs | **node-cron** (hold expiry, reminders) |
 | Charts | **Recharts** (owner dashboard only, lazy-loaded) |
-| Testing | **Vitest** (unit), **Supertest** (API integration) |
+| Testing | **Vitest** (unit), **Supertest** (API integration), **@vitest/coverage-v8** (coverage), Lighthouse via `npx` (audits) |
 | Local DB | **Docker Compose** running Postgres |
 | Deploy | Frontend → Vercel, Backend → Render/Railway, DB → Neon/Supabase Postgres |
 
@@ -67,8 +68,10 @@ Controllers never call Prisma directly. Services never touch `req`/`res`.
 - Small, readable functions with meaningful names (see [Naming](#naming)). Comments explain **why**, not what.
 - **Design tokens:** colours and fonts are defined once, in `frontend/src/index.css` (`@theme`). Use the token
   classes (`bg-surface`, `text-muted`, `bg-accent`, `text-accent-ink`…), never raw colour classes (`emerald-600`,
-  `slate-500`) or hex values. Lime (`accent`) is **only a fill** (primary button, selected slot/date/court) with ink
-  text on it, never text on a light background; use `accent-ink` for accent-coloured text.
+  `slate-500`) or hex values. Lime (`accent`) is **only a fill** (primary button, selected slot/date/court) with
+  `text-on-accent` on it (dark in both themes), never text on a light background; use `accent-ink` for accent-coloured
+  text, and `text-on-ink` on an ink fill. Both themes use the same tokens: the dark values live in
+  `:root[data-theme='dark']`, so a component never needs `dark:` variants.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
 
 ## Naming
@@ -142,6 +145,7 @@ npm run typecheck                    # TypeScript, no output files
 # tests (Postgres must be running; tests use the separate khelslot_test DB from backend/.env.test, wiped per test)
 cd backend && npm run test:db:setup   # once, and after every new migration: create khelslot_test + apply migrations
 cd backend && npm test                # run all tests once
+cd backend && npm run test:coverage   # same, plus a coverage report (open backend/coverage/index.html)
 cd backend && npm run test:watch      # re-run tests on file changes
 cd backend && npm run demo:race       # show the double-booking race on a scratch table, with and without the constraint
 ```

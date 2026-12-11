@@ -1,4 +1,5 @@
 import { VenueStatus, type Prisma } from '../../generated/prisma/client.js';
+import { logger } from '../../lib/logger.js';
 import { sendEmail, type EmailMessage } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import {
@@ -137,6 +138,6 @@ export async function notifyVenueDecision(venueId: string): Promise<void> {
  */
 export function fireAndForget(work: Promise<unknown>, label: string): void {
   work.catch((error: unknown) => {
-    console.error(`[notifications] ${label} failed`, error);
+    logger.error({ err: error, label }, 'notification failed');
   });
 }

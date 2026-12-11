@@ -7,7 +7,8 @@ import { deleteCourt, updateCourt } from '../../api/courts-api';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { MY_VENUES_KEY } from '../venues/venue-query-keys';
-import { COURT_TYPE_OPTIONS, type CourtFormValues } from './court-schemas';
+import { COURT_TYPE_OPTIONS } from './court-options';
+import type { CourtFormValues } from './court-schemas';
 import { CourtForm } from './CourtForm';
 import { CourtScheduleEditor } from './CourtScheduleEditor';
 

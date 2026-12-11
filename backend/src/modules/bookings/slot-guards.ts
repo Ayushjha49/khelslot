@@ -12,6 +12,10 @@ export const NO_OVERLAP_CONSTRAINT = 'bookings_no_overlap';
 export const slotTakenError = () =>
   new AppError(409, 'Sorry, someone else just took this slot', 'SLOT_TAKEN');
 
+/** A conditional status update matched no row: someone changed the booking in between. */
+export const bookingChangedError = () =>
+  new AppError(409, 'This booking just changed. Refresh and try again.', 'BOOKING_CHANGED');
+
 type Interval = { startsAt: Date; endsAt: Date };
 
 /** Same half-open overlap rule as the slot engine: start < otherEnd AND end > otherStart. */

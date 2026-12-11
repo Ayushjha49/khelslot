@@ -22,6 +22,7 @@ import {
   expireLapsedHolds,
   lockCourt,
   NO_OVERLAP_CONSTRAINT,
+  bookingChangedError,
   slotTakenError,
 } from './slot-guards.js';
 
@@ -190,7 +191,7 @@ export async function markAttendance(
     data: { status: to },
   });
   if (updated.count === 0) {
-    throw new AppError(409, 'This booking just changed. Refresh and try again.', 'BOOKING_CHANGED');
+    throw bookingChangedError();
   }
   return getOwnerBookingView(bookingId, now);
 }
@@ -213,7 +214,7 @@ export async function cancelWalkInBooking(
     data: { status: BookingStatus.CANCELLED },
   });
   if (updated.count === 0) {
-    throw new AppError(409, 'This booking just changed. Refresh and try again.', 'BOOKING_CHANGED');
+    throw bookingChangedError();
   }
   emitSlotUpdated(booking.courtId, booking.startsAt);
   return getOwnerBookingView(bookingId, now);

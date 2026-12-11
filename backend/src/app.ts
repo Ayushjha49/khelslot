@@ -1,9 +1,12 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
+import helmet from 'helmet';
 
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { apiRateLimit } from './middleware/rate-limit.js';
+import { requestLogger } from './middleware/request-logger.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { blocksRouter, courtBlocksRouter } from './modules/blocks/blocks.routes.js';
@@ -29,13 +32,23 @@ import { myVenuesRouter, venuesRouter } from './modules/venues/venues.routes.js'
 // Builds the app without starting it, so tests (Supertest) can import `app` directly.
 export const app = express();
 
+// First, so even a request that fails in a later middleware gets an id and a log line.
+app.use(requestLogger);
+// Security headers on every response. For a JSON API the important ones are
+// X-Content-Type-Options: nosniff (a browser never runs our JSON as a script),
+// Strict-Transport-Security (HTTPS only, once deployed), and dropping X-Powered-By (no free hint
+// that we run Express). Its Content-Security-Policy matters for the HTML the frontend host serves.
+app.use(helmet());
 // Only our frontend may read API responses from a browser. `credentials: true` lets the browser
 // send and receive the refresh-token cookie on cross-origin requests (5173 → 4000).
 app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
-app.use(express.json());
+// An explicit body size cap (the default, spelled out): bigger bodies get 413 before parsing.
+app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
 app.use('/api/health', healthRouter);
+// After health (hosts poll it constantly), before every other route.
+app.use('/api', apiRateLimit);
 app.use('/api/auth', authRouter);
 app.use('/api/venues/:venueId/courts', venueCourtsRouter);
 app.use('/api/venues/:slug/reviews', venueReviewsRouter);

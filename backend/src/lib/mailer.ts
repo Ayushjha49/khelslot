@@ -1,6 +1,7 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 
 import { env } from '../config/env.js';
+import { logger } from './logger.js';
 
 export interface EmailMessage {
   to: string;
@@ -46,7 +47,7 @@ async function createMailer(): Promise<Mailer> {
   if (kind === 'ethereal') {
     // One API call to ethereal.email for a fresh test account (no sign-up needed).
     const account = await nodemailer.createTestAccount();
-    console.log(`[mailer] using Ethereal test inbox ${account.user}`);
+    logger.info({ inbox: account.user }, 'mailer: using an Ethereal test inbox');
     const transporter = nodemailer.createTransport({
       host: account.smtp.host,
       port: account.smtp.port,
@@ -56,7 +57,7 @@ async function createMailer(): Promise<Mailer> {
     return { kind, transporter };
   }
   if (env.NODE_ENV === 'production') {
-    console.warn('[mailer] SMTP_* not set: emails are built but not sent');
+    logger.warn('mailer: SMTP_* not set, emails are built but not sent');
   }
   return { kind, transporter: nodemailer.createTransport({ jsonTransport: true }) };
 }
@@ -81,6 +82,9 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
     const previewUrl = nodemailer.getTestMessageUrl(
       info as Parameters<typeof nodemailer.getTestMessageUrl>[0],
     );
-    console.log(`[mailer] "${message.subject}" → ${message.to}: ${previewUrl || '(no preview)'}`);
+    logger.info(
+      { subject: message.subject, to: message.to, previewUrl: previewUrl || null },
+      'mailer: email sent to Ethereal',
+    );
   }
 }

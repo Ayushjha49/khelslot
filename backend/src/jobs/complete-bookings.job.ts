@@ -1,7 +1,11 @@
 import cron from 'node-cron';
 
 import { BookingStatus } from '../generated/prisma/client.js';
+import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
+
+// Every line this job logs carries `job: 'complete-bookings'`, so its runs can be filtered in the logs.
+const log = logger.child({ job: 'complete-bookings' });
 
 /**
  * How long after a game ends the owner has to mark it a NO_SHOW before it counts as played.
@@ -37,9 +41,9 @@ export function startCompleteBookingsJob() {
     async () => {
       try {
         const count = await completeFinishedBookings();
-        if (count > 0) console.log(`[complete-bookings] completed ${count} booking(s)`);
+        if (count > 0) log.info(`completed ${count} booking(s)`);
       } catch (error) {
-        console.error('[complete-bookings] failed', error);
+        log.error({ err: error }, 'job run failed');
       }
     },
     { name: 'complete-bookings', noOverlap: true },

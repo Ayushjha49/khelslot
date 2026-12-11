@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { writeRateLimit } from '../../middleware/rate-limit.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { validate } from '../../middleware/validate.js';
@@ -23,11 +24,19 @@ import {
 // "Is this YOUR booking / YOUR venue's booking" is checked in the services.
 const playerOnly = [requireAuth, requireRole('PLAYER')];
 const ownerOnly = [requireAuth, requireRole('OWNER')];
+// Writes that block a slot (holds, walk-ins, cancels) also get `writeRateLimit`, placed after the
+// guard: it counts per user, so the user must already be known.
 
 /** Mounted at /api/bookings. Guards are per route: players and owners act on the same bookings. */
 export const bookingsRouter = Router();
 
-bookingsRouter.post('/', playerOnly, validate({ body: createBookingSchema }), handleCreateBooking);
+bookingsRouter.post(
+  '/',
+  playerOnly,
+  writeRateLimit,
+  validate({ body: createBookingSchema }),
+  handleCreateBooking,
+);
 bookingsRouter.get(
   '/:id',
   playerOnly,
@@ -41,6 +50,7 @@ bookingsRouter.post(
   '/:id/cancel',
   requireAuth,
   requireRole('PLAYER', 'OWNER'),
+  writeRateLimit,
   validate({ params: bookingIdParamsSchema }),
   handleCancelBooking,
 );
@@ -69,6 +79,7 @@ export const courtWalkInsRouter = Router({ mergeParams: true });
 courtWalkInsRouter.post(
   '/',
   ownerOnly,
+  writeRateLimit,
   validate({ params: courtIdForWalkInsParamsSchema, body: createWalkInSchema }),
   handleCreateWalkIn,
 );

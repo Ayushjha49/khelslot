@@ -12,6 +12,7 @@ export function OwnerHomePage() {
 
   return (
     <div className="space-y-6">
+      <title>My venues · KhelSlot</title>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-ink">My venues</h1>
         <Link to="/owner/venues/new" className={buttonClass('primary')}>

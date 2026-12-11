@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { Card } from '../../components/Card';
+import { useTheme } from '../../hooks/useTheme';
 import { readThemeColor } from '../../lib/theme-color';
 import type { BarChartRow } from './bar-chart-row';
 import { ChartTooltip } from './ChartTooltip';
@@ -26,6 +27,8 @@ export function BarChartCard({
   formatValueAxis,
   table,
 }: BarChartCardProps) {
+  // Subscribing re-renders the chart when the theme changes, so it reads the new colours.
+  useTheme();
   const barColor = readThemeColor('accent-ink');
   const gridColor = readThemeColor('border');
   const axisColor = readThemeColor('muted');

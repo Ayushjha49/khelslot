@@ -1,35 +1,51 @@
-import { lazy, Suspense } from 'react';
+import { type ComponentType, lazy } from 'react';
 import { Outlet, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
 import { AdminNav } from './features/admin/AdminNav';
 import { OwnerBookingAlerts } from './features/realtime/OwnerBookingAlerts';
-import { AccountPage } from './pages/AccountPage';
-import { AdminOverviewPage } from './pages/AdminOverviewPage';
-import { AdminRefundsPage } from './pages/AdminRefundsPage';
-import { AdminReviewsPage } from './pages/AdminReviewsPage';
-import { AdminUsersPage } from './pages/AdminUsersPage';
-import { AdminVenuesPage } from './pages/AdminVenuesPage';
-import { BookingPage } from './pages/BookingPage';
 import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
-import { ManageVenuePage } from './pages/ManageVenuePage';
-import { MyBookingsPage } from './pages/MyBookingsPage';
-import { NewVenuePage } from './pages/NewVenuePage';
-import { OwnerHomePage } from './pages/OwnerHomePage';
-import { PaymentCallbackPage } from './pages/PaymentCallbackPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { VenueCalendarPage } from './pages/VenueCalendarPage';
-import { VenueReviewsPage } from './pages/VenueReviewsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { VenueDetailPage } from './pages/VenueDetailPage';
 import { VenuesPage } from './pages/VenuesPage';
 import { RequireAuth } from './routes/RequireAuth';
 
-// Loaded only when an owner opens a dashboard: it pulls in the chart library (Recharts), which
-// would otherwise add ~125 kB gzipped to every page, players' included.
-const VenueDashboardPage = lazy(() =>
-  import('./pages/VenueDashboardPage').then((module) => ({ default: module.VenueDashboardPage })),
+/** `lazy()` wants a default export; our pages use named exports (docs/CONVENTIONS.md). */
+function lazyPage<Name extends string>(
+  load: () => Promise<Record<Name, ComponentType>>,
+  name: Name,
+) {
+  return lazy(() => load().then((module) => ({ default: module[name] })));
+}
+
+// Code splitting: the browsing pages (home, venues, a venue) ship in the main bundle; everything
+// else is a separate file, downloaded the first time someone opens it. Login and register too:
+// their form libraries (Zod, React Hook Form) are ~45 kB gzipped that browsing doesn't need.
+// A first-time visitor browsing venues never downloads the owner calendar or the admin tables.
+// The dashboard alone pulls in Recharts (~120 kB gzipped).
+const LoginPage = lazyPage(() => import('./pages/LoginPage'), 'LoginPage');
+const RegisterPage = lazyPage(() => import('./pages/RegisterPage'), 'RegisterPage');
+const AccountPage = lazyPage(() => import('./pages/AccountPage'), 'AccountPage');
+const MyBookingsPage = lazyPage(() => import('./pages/MyBookingsPage'), 'MyBookingsPage');
+const BookingPage = lazyPage(() => import('./pages/BookingPage'), 'BookingPage');
+const PaymentCallbackPage = lazyPage(
+  () => import('./pages/PaymentCallbackPage'),
+  'PaymentCallbackPage',
 );
+const OwnerHomePage = lazyPage(() => import('./pages/OwnerHomePage'), 'OwnerHomePage');
+const NewVenuePage = lazyPage(() => import('./pages/NewVenuePage'), 'NewVenuePage');
+const ManageVenuePage = lazyPage(() => import('./pages/ManageVenuePage'), 'ManageVenuePage');
+const VenueCalendarPage = lazyPage(() => import('./pages/VenueCalendarPage'), 'VenueCalendarPage');
+const VenueReviewsPage = lazyPage(() => import('./pages/VenueReviewsPage'), 'VenueReviewsPage');
+const VenueDashboardPage = lazyPage(
+  () => import('./pages/VenueDashboardPage'),
+  'VenueDashboardPage',
+);
+const AdminOverviewPage = lazyPage(() => import('./pages/AdminOverviewPage'), 'AdminOverviewPage');
+const AdminVenuesPage = lazyPage(() => import('./pages/AdminVenuesPage'), 'AdminVenuesPage');
+const AdminUsersPage = lazyPage(() => import('./pages/AdminUsersPage'), 'AdminUsersPage');
+const AdminReviewsPage = lazyPage(() => import('./pages/AdminReviewsPage'), 'AdminReviewsPage');
+const AdminRefundsPage = lazyPage(() => import('./pages/AdminRefundsPage'), 'AdminRefundsPage');
 
 export function App() {
   return (
@@ -85,14 +101,7 @@ export function App() {
           <Route path="venues/:venueId" element={<ManageVenuePage />} />
           <Route path="venues/:venueId/calendar" element={<VenueCalendarPage />} />
           <Route path="venues/:venueId/reviews" element={<VenueReviewsPage />} />
-          <Route
-            path="venues/:venueId/dashboard"
-            element={
-              <Suspense fallback={<p className="text-muted">Loading dashboard…</p>}>
-                <VenueDashboardPage />
-              </Suspense>
-            }
-          />
+          <Route path="venues/:venueId/dashboard" element={<VenueDashboardPage />} />
         </Route>
         {/* The admin area: one guard, tabs on top, the pages below. */}
         <Route
@@ -111,6 +120,8 @@ export function App() {
           <Route path="reviews" element={<AdminReviewsPage />} />
           <Route path="refunds" element={<AdminRefundsPage />} />
         </Route>
+        {/* Last resort: any URL nothing above matched. */}
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

@@ -8,6 +8,3 @@ export const courtRoomSchema = z.object({
 export const venueRoomSchema = z.object({
   venueId: z.uuid('must be a valid venue id'),
 });
-
-export type CourtRoomInput = z.infer<typeof courtRoomSchema>;
-export type VenueRoomInput = z.infer<typeof venueRoomSchema>;

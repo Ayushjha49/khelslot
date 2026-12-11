@@ -50,6 +50,7 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-sm rounded-2xl border border-border bg-surface p-6">
+      <title>Create an account · KhelSlot</title>
       <h1 className="mb-6 text-2xl font-bold text-ink">Create an account</h1>
 
       <form onSubmit={handleSubmit(handleRegister)} noValidate className="space-y-4">

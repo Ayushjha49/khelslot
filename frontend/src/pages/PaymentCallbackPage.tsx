@@ -46,6 +46,7 @@ export function PaymentCallbackPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-4 rounded-2xl border border-border bg-surface p-6">
+      <title>Payment · KhelSlot</title>
       {isPending ? (
         <p className="text-muted" role="status">
           Checking your payment with Khalti…
