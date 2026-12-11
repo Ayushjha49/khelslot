@@ -43,6 +43,19 @@ const envSchema = z
       .url({ protocol: /^https$/ })
       .default('https://dev.khalti.com/api/v2')
       .transform((value) => value.replace(/\/+$/, '')),
+
+    // Optional: a real SMTP server (Mailtrap, Resend SMTP, Gmail…). Leave all four empty and the app
+    // sends through a throwaway Ethereal inbox in development (preview links in the API log), and
+    // through a no-op JSON transport in tests. Nothing is ever sent for real without these.
+    SMTP_HOST: optionalString,
+    SMTP_PORT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().positive().optional(),
+    ),
+    SMTP_USER: optionalString,
+    SMTP_PASS: optionalString,
+    // The sender people see. Most real providers only accept a domain you have verified.
+    MAIL_FROM: z.string().min(1).default('KhelSlot <no-reply@khelslot.test>'),
   })
   // Half a config is a typo, not a choice: crash at startup instead of failing at the first upload.
   .refine(
@@ -56,6 +69,14 @@ const envSchema = z
       return setCount === 0 || setCount === 3;
     },
     { message: 'set all three CLOUDINARY_* variables, or none', path: ['CLOUDINARY_API_SECRET'] },
+  )
+  .refine(
+    (vars) => {
+      const smtpVars = [vars.SMTP_HOST, vars.SMTP_PORT, vars.SMTP_USER, vars.SMTP_PASS];
+      const setCount = smtpVars.filter((value) => value !== undefined).length;
+      return setCount === 0 || setCount === 4;
+    },
+    { message: 'set all four SMTP_* variables, or none', path: ['SMTP_PASS'] },
   );
 
 export type Env = z.infer<typeof envSchema>;

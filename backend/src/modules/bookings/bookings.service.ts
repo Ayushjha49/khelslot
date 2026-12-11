@@ -12,6 +12,7 @@ import {
   MAX_ACTIVE_HOLDS_PER_PLAYER,
 } from './booking-status.js';
 import type { VenueBookingEvent } from '../realtime/realtime.types.js';
+import { fireAndForget, notifyBookingCancelled } from '../notifications/notifications.service.js';
 import {
   assertNotBlocked,
   expireLapsedHolds,
@@ -267,6 +268,7 @@ export async function cancelBooking(bookingId: string, userId: string, now = new
   // A dropped hold is not the owner's business; a cancelled PAID booking is (and needs a refund).
   if (booking.status === BookingStatus.CONFIRMED) {
     emitVenueBookingEvent('booking:cancelled', toVenueBookingEvent(cancelled));
+    fireAndForget(notifyBookingCancelled(bookingId), `cancel emails for booking ${bookingId}`);
   }
   return cancelled;
 }

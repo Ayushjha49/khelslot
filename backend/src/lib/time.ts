@@ -10,6 +10,10 @@ import { Prisma } from '../generated/prisma/client.js';
  * so code that rounds to whole hours, or that runs on a server in UTC and calls `new Date().getDate()`,
  * gets the wrong day between 00:00 and 05:45 Kathmandu time and the wrong slot times all day.
  */
+
+/** IANA name, for libraries that take one (node-cron's `timezone`). Same fixed +05:45 offset. */
+export const KATHMANDU_TIMEZONE = 'Asia/Kathmandu';
+
 export const KATHMANDU_UTC_OFFSET_MINUTES = 5 * 60 + 45;
 
 const MS_PER_MINUTE = 60_000;
@@ -77,6 +81,34 @@ export function getKathmanduDayWindow(date: string): { startsAt: Date; endsAt: D
 export function getKathmanduMinuteOfDay(instant: Date): number {
   const midnight = kathmanduDateTimeToUtc(getKathmanduDate(instant), 0);
   return Math.floor((instant.getTime() - midnight.getTime()) / MS_PER_MINUTE);
+}
+
+const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/**
+ * An instant as Kathmandu people read it, for emails: 2026-12-12T12:15:00Z → "Sat 12 Dec 2026, 18:00".
+ * Hand-built rather than `toLocaleString`, so the output never depends on the server's ICU data.
+ */
+export function formatKathmanduDateTime(instant: Date): string {
+  const date = getKathmanduDate(instant);
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const weekday = WEEKDAY_NAMES[getDayOfWeek(date)];
+  const time = formatMinuteOfDay(getKathmanduMinuteOfDay(instant));
+  return `${weekday} ${day} ${MONTH_NAMES[month - 1]} ${year}, ${time}`;
 }
 
 /**
