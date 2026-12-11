@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { blockDemoAccounts } from '../../middleware/block-demo-accounts.js';
 import { writeRateLimit } from '../../middleware/rate-limit.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
@@ -29,6 +30,7 @@ export const reviewsRouter = Router();
 reviewsRouter.post(
   '/',
   playerOnly,
+  blockDemoAccounts,
   writeRateLimit,
   validate({ body: createReviewSchema }),
   handleCreateReview,
@@ -37,6 +39,7 @@ reviewsRouter.post(
 reviewsRouter.put(
   '/:reviewId/reply',
   ownerOnly,
+  blockDemoAccounts,
   validate({ params: reviewIdParamsSchema, body: replyToReviewSchema }),
   handleReplyToReview,
 );

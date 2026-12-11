@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { blockDemoAccounts } from '../../middleware/block-demo-accounts.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { validate } from '../../middleware/validate.js';
@@ -39,6 +40,7 @@ venuesRouter.post('/', ownerOnly, validate({ body: createVenueSchema }), handleC
 venuesRouter.patch(
   '/:venueId',
   ownerOnly,
+  blockDemoAccounts,
   validate({ params: venueIdParamsSchema, body: updateVenueSchema }),
   handleUpdateVenue,
 );
@@ -46,6 +48,7 @@ venuesRouter.patch(
 venuesRouter.post(
   '/:venueId/deactivate',
   ownerOnly,
+  blockDemoAccounts,
   validate({ params: venueIdParamsSchema }),
   handleDeactivateVenue,
 );
@@ -64,6 +67,7 @@ venuesRouter.post(
 venuesRouter.delete(
   '/:venueId',
   ownerOnly,
+  blockDemoAccounts,
   validate({ params: venueIdParamsSchema }),
   handleDeleteVenue,
 );

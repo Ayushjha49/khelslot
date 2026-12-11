@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { blockDemoAccounts } from '../../middleware/block-demo-accounts.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { validate } from '../../middleware/validate.js';
@@ -29,6 +30,7 @@ export const venueCourtsRouter = Router({ mergeParams: true });
 venueCourtsRouter.post(
   '/',
   ownerOnly,
+  blockDemoAccounts,
   validate({ params: venueIdForCourtsParamsSchema, body: createCourtSchema }),
   handleCreateCourt,
 );
@@ -39,12 +41,14 @@ export const courtsRouter = Router();
 courtsRouter.patch(
   '/:courtId',
   ownerOnly,
+  blockDemoAccounts,
   validate({ params: courtIdParamsSchema, body: updateCourtSchema }),
   handleUpdateCourt,
 );
 courtsRouter.delete(
   '/:courtId',
   ownerOnly,
+  blockDemoAccounts,
   validate({ params: courtIdParamsSchema }),
   handleDeleteCourt,
 );

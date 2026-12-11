@@ -204,3 +204,14 @@ async function createSession(
     refreshTokenExpiresAt,
   };
 }
+
+/**
+ * True for the public demo logins (DEMO_ACCOUNT_EMAILS): their password is in the README, so
+ * anyone can use them. Looked up by id because the access token carries no email, and the seed
+ * recreates the demo users (new ids) on every reset.
+ */
+export async function isDemoAccount(userId: string): Promise<boolean> {
+  if (env.DEMO_ACCOUNT_EMAILS.size === 0) return false; // the usual case locally: no query
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  return user !== null && env.DEMO_ACCOUNT_EMAILS.has(user.email);
+}

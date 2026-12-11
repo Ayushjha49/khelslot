@@ -27,8 +27,9 @@ const envSchema = z
     LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
 
     // Optional, comma-separated: the public demo logins (their password is in the README). They skip
-    // the per-account login lock: guessing a published password protects nothing, and anyone could
-    // otherwise lock a recruiter out of the demo for 15 minutes. Never list the admin here.
+    // the per-account login lock (guessing a published password protects nothing, and anyone could
+    // otherwise lock a recruiter out for 15 minutes), and they can't change what visitors see
+    // (middleware/block-demo-accounts.ts). Never list the admin here.
     DEMO_ACCOUNT_EMAILS: z
       .string()
       .default('')

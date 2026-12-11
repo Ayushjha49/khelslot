@@ -31,7 +31,9 @@ A walkthrough:
 4. Log in as the owner to see the booking on the calendar, the revenue on the dashboard, and to add a
    walk-in or block a slot.
 
-The demo data resets every night, so feel free to click around.
+The demo data resets every night, so feel free to click around. These two accounts are shared by everyone, so
+they can't change what other visitors see: editing venue and court details, uploading photos and writing
+reviews are disabled on them. Booking, paying and the owner's calendar, walk-ins, blocks and prices all work.
 
 ## Features
 
