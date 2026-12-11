@@ -29,14 +29,15 @@ jobs:
       # The app config insists on one, but the seed signs nothing: any 32+ characters will do.
       JWT_ACCESS_SECRET: seed-only-placeholder-never-used-to-sign-anything
     steps:
+      - uses: actions/checkout@v7
+      # After checkout: every step runs in backend/, which only exists once the repo is checked out.
       - name: Stop if the secrets aren't set yet
         run: |
           if [ -z "$DATABASE_URL" ] || [ -z "$SEED_ADMIN_PASSWORD" ]; then
             echo "::error::Add the DEMO_DATABASE_URL and SEED_ADMIN_PASSWORD repository secrets first."
             exit 1
           fi
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
