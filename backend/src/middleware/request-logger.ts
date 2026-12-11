@@ -33,13 +33,20 @@ export const requestLogger = pinoHttp({
   autoLogging: { ignore: (req) => req.url === '/api/health' },
   // The default request serializer logs every header; method and url are what we search by.
   serializers: {
-    // `remoteAddress` is the TCP peer. Comparing it with `ip` (req.ip, after trust proxy) in the
-    // production logs is how TRUST_PROXY_HOPS was checked.
-    req: (req: { method: string; url: string; remoteAddress?: string; raw: { ip?: string } }) => ({
+    // `remoteAddress` is the TCP peer, `forwardedFor` the chain each proxy appended to, and `ip`
+    // what Express picked from it (req.ip, after trust proxy). Reading the three side by side in
+    // the production logs is how TRUST_PROXY_HOPS is chosen: `ip` must be the visitor's address.
+    req: (req: {
+      method: string;
+      url: string;
+      remoteAddress?: string;
+      raw: { ip?: string; headers: Record<string, string | string[] | undefined> };
+    }) => ({
       method: req.method,
       url: req.url,
       ip: req.raw.ip,
       remoteAddress: req.remoteAddress,
+      forwardedFor: req.raw.headers['x-forwarded-for'],
     }),
     res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
   },
