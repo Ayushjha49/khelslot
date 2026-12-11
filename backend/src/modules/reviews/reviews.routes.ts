@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { writeRateLimit } from '../../middleware/rate-limit.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { validate } from '../../middleware/validate.js';
@@ -25,7 +26,13 @@ const ownerOnly = [requireAuth, requireRole('OWNER')];
 /** Mounted at /api/reviews. */
 export const reviewsRouter = Router();
 
-reviewsRouter.post('/', playerOnly, validate({ body: createReviewSchema }), handleCreateReview);
+reviewsRouter.post(
+  '/',
+  playerOnly,
+  writeRateLimit,
+  validate({ body: createReviewSchema }),
+  handleCreateReview,
+);
 // PUT, not POST: there is one reply per review, and sending it again replaces it.
 reviewsRouter.put(
   '/:reviewId/reply',

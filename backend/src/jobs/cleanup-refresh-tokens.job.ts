@@ -1,7 +1,11 @@
 import cron from 'node-cron';
 
+import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import { KATHMANDU_TIMEZONE } from '../lib/time.js';
+
+// Every line this job logs carries `job: 'cleanup-refresh-tokens'`, so its runs can be filtered in the logs.
+const log = logger.child({ job: 'cleanup-refresh-tokens' });
 
 /**
  * Deletes refresh tokens past their expiry. Every login and every refresh adds a row (rotation
@@ -23,9 +27,9 @@ export function startCleanupRefreshTokensJob() {
     async () => {
       try {
         const count = await deleteExpiredRefreshTokens();
-        console.log(`[cleanup-refresh-tokens] deleted ${count} expired token(s)`);
+        log.info(`deleted ${count} expired token(s)`);
       } catch (error) {
-        console.error('[cleanup-refresh-tokens] failed', error);
+        log.error({ err: error }, 'job run failed');
       }
     },
     { name: 'cleanup-refresh-tokens', noOverlap: true, timezone: KATHMANDU_TIMEZONE },

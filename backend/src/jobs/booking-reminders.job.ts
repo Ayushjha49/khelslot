@@ -1,12 +1,16 @@
 import cron from 'node-cron';
 
 import { BookingStatus } from '../generated/prisma/client.js';
+import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import {
   bookingEmailInclude,
   fireAndForget,
   sendBookingReminder,
 } from '../modules/notifications/notifications.service.js';
+
+// Every line this job logs carries `job: 'booking-reminders'`, so its runs can be filtered in the logs.
+const log = logger.child({ job: 'booking-reminders' });
 
 export const REMINDER_LEAD_MINUTES = 120;
 const REMINDER_LEAD_MS = REMINDER_LEAD_MINUTES * 60_000;
@@ -65,9 +69,9 @@ export function startBookingRemindersJob() {
     async () => {
       try {
         const count = await sendDueReminders();
-        if (count > 0) console.log(`[booking-reminders] sent ${count} reminder(s)`);
+        if (count > 0) log.info(`sent ${count} reminder(s)`);
       } catch (error) {
-        console.error('[booking-reminders] failed', error);
+        log.error({ err: error }, 'job run failed');
       }
     },
     { name: 'booking-reminders', noOverlap: true },

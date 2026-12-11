@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { app } from '../../app.js';
 import { BookingStatus } from '../../generated/prisma/client.js';
+import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { addDays, getKathmanduDate, kathmanduDateTimeToUtc } from '../../lib/time.js';
 import {
@@ -86,7 +87,7 @@ describe('booking emails', () => {
 
   it('still confirms the booking when the mail server is down', async () => {
     mocks.sendEmail.mockRejectedValue(new Error('SMTP down'));
-    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorLog = vi.spyOn(logger, 'error');
 
     const { bookingId, res } = await holdAndPay();
 
@@ -94,8 +95,11 @@ describe('booking emails', () => {
     expect(res.body.data.booking.status).toBe(BookingStatus.CONFIRMED);
     await vi.waitFor(() =>
       expect(errorLog).toHaveBeenCalledWith(
-        `[notifications] confirmation emails for booking ${bookingId} failed`,
-        expect.any(AggregateError),
+        {
+          err: expect.any(AggregateError),
+          label: `confirmation emails for booking ${bookingId}`,
+        },
+        'notification failed',
       ),
     );
     errorLog.mockRestore();

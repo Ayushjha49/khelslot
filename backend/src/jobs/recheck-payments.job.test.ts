@@ -89,17 +89,14 @@ describe('recheckUnverifiedPayments', () => {
       if (pidx === 'pidx-broken') throw new Error('network down');
       return { pidx, status: 'Expired', totalAmountPaisa: 0, transactionId: null, raw: {} };
     });
-    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
-
     expect(await recheckUnverifiedPayments()).toBe(2);
 
     expect(
       (await prisma.payment.findUniqueOrThrow({ where: { pidx: 'pidx-expired' } })).status,
     ).toBe(PaymentStatus.FAILED);
-    expect(errorLog).toHaveBeenCalledWith(
-      '[recheck-payments] pidx pidx-broken failed',
-      expect.any(Error),
-    );
-    errorLog.mockRestore();
+    // The failed lookup changed nothing: the next run tries this payment again.
+    expect(
+      (await prisma.payment.findUniqueOrThrow({ where: { pidx: 'pidx-broken' } })).status,
+    ).toBe(PaymentStatus.INITIATED);
   });
 });

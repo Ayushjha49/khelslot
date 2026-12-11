@@ -17,6 +17,11 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     // Env vars are always strings; `coerce` turns "4000" into the number 4000.
     PORT: z.coerce.number().int().positive().default(4000),
+    // Optional: defaults to `info` (and `silent` in tests). `debug` shows more, `warn` shows less.
+    LOG_LEVEL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+    ),
 
     // Required, no default: if missing, crash at startup instead of failing quietly later.
     FRONTEND_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),

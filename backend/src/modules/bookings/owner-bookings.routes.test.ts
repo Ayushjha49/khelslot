@@ -192,6 +192,11 @@ describe('POST /api/bookings/:id/cancel by the owner', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.booking.status).toBe('CANCELLED');
     expect(await slotStatusTomorrowAt(18)).toBe('AVAILABLE');
+
+    // A double click: the second cancel answers with the same cancelled booking.
+    const again = await postAction(created.body.data.booking.id, 'cancel');
+    expect(again.status).toBe(200);
+    expect(again.body.data.booking.status).toBe('CANCELLED');
   });
 
   it('refuses online bookings, started walk-ins and other venues’ walk-ins', async () => {

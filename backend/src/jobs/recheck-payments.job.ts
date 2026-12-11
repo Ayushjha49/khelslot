@@ -2,8 +2,12 @@ import cron from 'node-cron';
 
 import { PaymentStatus } from '../generated/prisma/client.js';
 import { isKhaltiConfigured } from '../lib/khalti.js';
+import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import { settleKhaltiPayment } from '../modules/payments/payments.service.js';
+
+// Every line this job logs carries `job: 'recheck-payments'`, so its runs can be filtered in the logs.
+const log = logger.child({ job: 'recheck-payments' });
 
 /** Give the player time to finish on Khalti's page and come back through our callback first. */
 const MIN_AGE_MS = 5 * 60_000;
@@ -40,7 +44,7 @@ export async function recheckUnverifiedPayments(now = new Date()): Promise<numbe
     try {
       await settleKhaltiPayment(payment, now);
     } catch (error) {
-      console.error(`[recheck-payments] pidx ${payment.pidx} failed`, error);
+      log.error({ err: error, pidx: payment.pidx }, 'payment re-check failed');
     }
   }
   return payments.length;
@@ -53,9 +57,9 @@ export function startRecheckPaymentsJob() {
     async () => {
       try {
         const count = await recheckUnverifiedPayments();
-        if (count > 0) console.log(`[recheck-payments] checked ${count} payment(s)`);
+        if (count > 0) log.info(`checked ${count} payment(s)`);
       } catch (error) {
-        console.error('[recheck-payments] failed', error);
+        log.error({ err: error }, 'job run failed');
       }
     },
     { name: 'recheck-payments', noOverlap: true },

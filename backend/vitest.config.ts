@@ -10,5 +10,12 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     // All test files share one database and wipe it between tests, so run files one at a time.
     fileParallelism: false,
+    // `npm run test:coverage`: which lines the tests actually run. Report in coverage/index.html.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/generated/**', 'src/test/**', 'src/**/*.test.ts', 'src/server.ts'],
+      reporter: ['text-summary', 'text', 'html'],
+    },
   },
 });
