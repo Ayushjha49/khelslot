@@ -26,6 +26,22 @@ const envSchema = z
     // Optional: defaults to `info` (and `silent` in tests). `debug` shows more, `warn` shows less.
     LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
 
+    // Optional, comma-separated: the public demo logins (their password is in the README). They skip
+    // the per-account login lock: guessing a published password protects nothing, and anyone could
+    // otherwise lock a recruiter out of the demo for 15 minutes. Never list the admin here.
+    DEMO_ACCOUNT_EMAILS: z
+      .string()
+      .default('')
+      .transform(
+        (value) =>
+          new Set(
+            value
+              .split(',')
+              .map((email) => email.trim().toLowerCase())
+              .filter(Boolean),
+          ),
+      ),
+
     // Required, no default: if missing, crash at startup instead of failing quietly later.
     FRONTEND_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),

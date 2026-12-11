@@ -13,7 +13,10 @@ const httpServer = createServer(app);
 initSocketServer(httpServer);
 
 httpServer.listen(env.PORT, () => {
-  logger.info(`API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  // The hop count is logged because a wrong value fails silently: rate limits count the wrong IPs.
+  logger.info(
+    `API listening on http://localhost:${env.PORT} (${env.NODE_ENV}, trust proxy hops: ${env.TRUST_PROXY_HOPS})`,
+  );
 });
 
 // Background jobs start here, not in app.ts: tests import `app` and must not run cron timers.
