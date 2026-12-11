@@ -1,5 +1,7 @@
 import { startBookingRemindersJob } from './booking-reminders.job.js';
+import { startCleanupRefreshTokensJob } from './cleanup-refresh-tokens.job.js';
 import { startExpireHoldsJob } from './expire-holds.job.js';
+import { startRecheckPaymentsJob } from './recheck-payments.job.js';
 
 /**
  * Every background job, started once from server.ts (never from app.ts, which tests import).
@@ -9,4 +11,6 @@ import { startExpireHoldsJob } from './expire-holds.job.js';
 export function startJobs() {
   startExpireHoldsJob();
   startBookingRemindersJob();
+  startRecheckPaymentsJob();
+  startCleanupRefreshTokensJob();
 }
