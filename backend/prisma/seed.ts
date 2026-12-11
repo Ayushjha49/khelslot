@@ -5,6 +5,10 @@
  * - Atomic: everything happens in one transaction, so a failure leaves the old data untouched.
  * - Deterministic: no randomness. Dates are relative to "today in Kathmandu", so the demo
  *   always has past AND upcoming bookings, whenever you run it.
+ * - Safe: it refuses to wipe anything but a local database unless SEED_CONFIRM=reset-demo is set
+ *   (`npm run db:seed:demo` sets it; the "Reset demo data" GitHub workflow uses that).
+ * - Private admin: with SEED_ADMIN_PASSWORD set (the live demo), only the admin gets that password,
+ *   so the public demo password can't open the admin area.
  */
 import bcrypt from 'bcrypt';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -24,8 +28,12 @@ import { addDays, getKathmanduDate, kathmanduDateTimeToUtc } from '../src/lib/ti
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: env.DATABASE_URL }) });
 
-// Every demo account uses this password (documented in README.md).
+// Every demo account uses this password (documented in README.md), except the admin when
+// SEED_ADMIN_PASSWORD is set. Read from process.env directly: seed-only settings, not app config.
 const DEMO_PASSWORD = 'khelslot123';
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || DEMO_PASSWORD;
+const RESET_CONFIRMATION = 'reset-demo';
+const LOCAL_DB_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 const BCRYPT_ROUNDS = 10;
 
 const OPEN_MINUTE = 6 * 60; // 06:00
@@ -75,6 +83,8 @@ type VenueSeed = {
   amenities: string[];
   status: VenueStatus;
   rejectionReason?: string;
+  /** Files in frontend/public/demo-venues/ (stock photos, see CREDITS.md there). */
+  photos: string[];
   normalPriceRupees: number;
   peakPriceRupees: number;
   courts: CourtSeed[];
@@ -85,6 +95,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'ramesh',
     name: 'Baneshwor Futsal Arena',
     slug: 'baneshwor-futsal-arena',
+    photos: ['baneshwor-1.jpg', 'baneshwor-2.jpg'],
     description:
       'Two floodlit courts close to the main Baneshwor chowk. Popular for after-office games.',
     area: 'Baneshwor',
@@ -116,6 +127,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'sunita',
     name: 'Jhamsikhel Futsal Hub',
     slug: 'jhamsikhel-futsal-hub',
+    photos: ['jhamsikhel-1.jpg', 'jhamsikhel-2.jpg'],
     description: 'A cosy rooftop court in Jhamsikhel with a small café for after the match.',
     area: 'Lalitpur',
     city: 'Lalitpur',
@@ -140,6 +152,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'bikash',
     name: 'Suryabinayak Sports Ground',
     slug: 'suryabinayak-sports-ground',
+    photos: ['suryabinayak-1.jpg', 'suryabinayak-2.jpg'],
     description: 'Spacious two-court ground on the Araniko Highway with plenty of parking.',
     area: 'Bhaktapur',
     city: 'Bhaktapur',
@@ -170,6 +183,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'bikash',
     name: 'Kalanki Kick-Off Futsal',
     slug: 'kalanki-kick-off-futsal',
+    photos: ['kalanki-1.jpg'],
     description: 'Indoor court near the Kalanki ring road junction, playable in any weather.',
     area: 'Kalanki',
     city: 'Kathmandu',
@@ -195,6 +209,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'ramesh',
     name: 'Budhanilkantha Futsal Park',
     slug: 'budhanilkantha-futsal-park',
+    photos: ['budhanilkantha-1.jpg'],
     description: 'New court at the foot of Shivapuri hill. Opening soon.',
     area: 'Budhanilkantha',
     city: 'Kathmandu',
@@ -220,6 +235,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'bikash',
     name: 'Chabahil Sports Hub',
     slug: 'chabahil-sports-hub',
+    photos: [], // rejected for having no photos
     description: 'Futsal on the rooftop of the Chabahil sports complex, with city views.',
     area: 'Chabahil',
     city: 'Kathmandu',
@@ -418,11 +434,29 @@ async function wipeDatabase(tx: Prisma.TransactionClient): Promise<void> {
 
 // ─── Main ────────────────────────────────────────────────────────────────────
 
+/**
+ * The seed deletes every row. On your own machine that's the point; anywhere else (the live demo
+ * on Neon) it must be asked for explicitly, so a wrong DATABASE_URL in a shell can't wipe it.
+ */
+function assertAllowedToWipe(): void {
+  const host = new URL(env.DATABASE_URL).hostname;
+  if (LOCAL_DB_HOSTS.has(host) || process.env.SEED_CONFIRM === RESET_CONFIRMATION) return;
+  throw new Error(
+    `Refusing to wipe the database on "${host}". To reset a hosted demo database on purpose, ` +
+      `run \`npm run db:seed:demo\` (it sets SEED_CONFIRM=${RESET_CONFIRMATION}).`,
+  );
+}
+
 async function main(): Promise<void> {
+  assertAllowedToWipe();
   assertNoOverlaps();
 
   // Hashing is slow on purpose (that's what makes it brute-force resistant): do it once, outside the transaction.
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, BCRYPT_ROUNDS);
+  const adminPasswordHash =
+    ADMIN_PASSWORD === DEMO_PASSWORD
+      ? passwordHash
+      : await bcrypt.hash(ADMIN_PASSWORD, BCRYPT_ROUNDS);
   const now = new Date();
   const today = getKathmanduDate(now);
 
@@ -436,7 +470,7 @@ async function main(): Promise<void> {
           name: 'KhelSlot Admin',
           email: 'admin@example.com',
           phone: '9841000000',
-          passwordHash,
+          passwordHash: adminPasswordHash,
           role: Role.ADMIN,
         },
       });
@@ -477,6 +511,9 @@ async function main(): Promise<void> {
             lng: venue.lng,
             phone: venue.phone,
             amenities: venue.amenities,
+            // Served by the frontend (Vercel in production, Vite locally), so they need no
+            // Cloudinary account. The venues service accepts this folder as a photo source.
+            images: venue.photos.map((file) => `${env.FRONTEND_URL}/demo-venues/${file}`),
             status: venue.status,
             rejectionReason: venue.rejectionReason ?? null,
           },
@@ -631,7 +668,8 @@ async function main(): Promise<void> {
   );
 
   console.log(`Seeded (today in Kathmandu: ${today}):`, counts);
-  console.log(`All demo accounts use the password "${DEMO_PASSWORD}".`);
+  console.log(`Demo accounts use the password "${DEMO_PASSWORD}".`);
+  if (ADMIN_PASSWORD !== DEMO_PASSWORD) console.log('The admin uses SEED_ADMIN_PASSWORD instead.');
 }
 
 try {

@@ -8,8 +8,11 @@ import type { ApiErrorBody, ApiSuccess, AuthPayload } from './api-types';
  *   2. the response interceptor, on a 401, gets a new access token and retries the request ONCE.
  */
 export const apiClient = axios.create({
-  baseURL: `${import.meta.env.VITE_API_URL}/api`,
-  // Send and accept cookies on cross-origin requests (5173 → 4000): needed for the refresh cookie.
+  // Dev: http://localhost:4000/api. Production: VITE_API_URL is unset, so this is plain `/api` on
+  // the frontend's own domain, which Vercel forwards to the API (vercel.json). Same origin means
+  // the refresh cookie is first-party, the only kind Safari keeps.
+  baseURL: `${import.meta.env.VITE_API_URL ?? ''}/api`,
+  // Send and accept cookies on cross-origin requests (5173 → 4000 in dev): the refresh cookie.
   withCredentials: true,
 });
 

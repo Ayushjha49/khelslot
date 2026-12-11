@@ -20,8 +20,10 @@ const refreshCookieOptions: CookieOptions = {
   httpOnly: true, // JavaScript can't read it, so an XSS bug can't steal it
   secure: env.NODE_ENV === 'production', // HTTPS only in production; dev runs on plain http
   // Not sent on cross-site POSTs (basic CSRF protection). localhost:5173 → localhost:4000 is
-  // same-SITE (ports don't count), so it works in dev. Frontend and API on different domains in
-  // production will need `sameSite: 'none'` + secure, handled at deployment.
+  // same-SITE (ports don't count), so it works in dev. In production the browser calls the API on
+  // the frontend's own domain (Vercel forwards /api to Render, see frontend/vercel.json), so the
+  // cookie is first-party there too. `sameSite: 'none'` would make it a third-party cookie, which
+  // Safari and iOS block by default: those users would be logged out on every reload.
   sameSite: 'lax',
   path: '/api/auth', // only sent to auth routes, not with every API call
 };

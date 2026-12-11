@@ -17,6 +17,10 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     // Env vars are always strings; `coerce` turns "4000" into the number 4000.
     PORT: z.coerce.number().int().positive().default(4000),
+    // How many proxies sit in front of the API and append to X-Forwarded-For. 0 locally; in
+    // production 2 (Vercel's /api rewrite + Render's load balancer). Express then reads the
+    // visitor's real IP for rate limits; too high a number would let a client fake its IP.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     // Optional: defaults to `info` (and `silent` in tests). `debug` shows more, `warn` shows less.
     LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
 

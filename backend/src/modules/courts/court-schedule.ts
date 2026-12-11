@@ -54,7 +54,7 @@ export function validateCourtSchedule(
 /**
  * The slot grid: slots start at opening time and follow each other every `slotDurationMinutes`.
  * Every open day must be a whole number of slots, and every price must start and end on a slot
- * start, so each slot has exactly one price (Stage 5 never has to split a slot between two prices).
+ * start, so each slot has exactly one price (the slot engine never has to split a slot between two prices).
  *
  *   60-minute slots, open 06:00:   06:00  07:00  08:00 … 17:00  18:00 …   ← allowed boundaries
  *   a price ending at 17:30        → the 17:00–18:00 slot would be half normal, half peak

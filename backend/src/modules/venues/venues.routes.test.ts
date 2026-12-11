@@ -286,6 +286,22 @@ describe('venue images', () => {
     expect(res.body.data.venue.images).toEqual([ourImage('a'), ourImage('b')]);
   });
 
+  it('also accepts the demo photos served by our own frontend, and nothing beside them', async () => {
+    const venue = await createTestVenue(ownerA.user.id);
+    const demoPhoto = 'http://localhost:5173/demo-venues/baneshwor-1.jpg';
+    const ok = await patchImages(venue.id, [demoPhoto]);
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.venue.images).toEqual([demoPhoto]);
+
+    for (const url of [
+      'http://localhost:5173/demo-venues/../evil.jpg',
+      'http://localhost:5173/uploads/x.jpg',
+      'https://evil.example/demo-venues/x.jpg',
+    ]) {
+      expect((await patchImages(venue.id, [url])).status).toBe(400);
+    }
+  });
+
   it('rejects images hosted anywhere else, including another Cloudinary account', async () => {
     const venue = await createTestVenue(ownerA.user.id);
 
