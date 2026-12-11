@@ -32,6 +32,10 @@ import { myVenuesRouter, venuesRouter } from './modules/venues/venues.routes.js'
 // Builds the app without starting it, so tests (Supertest) can import `app` directly.
 export const app = express();
 
+// Behind proxies, the TCP peer is the proxy, not the visitor. With N trusted hops, `req.ip` is the
+// address the N-th proxy from us saw, read from X-Forwarded-For (env.ts explains the value).
+app.set('trust proxy', env.TRUST_PROXY_HOPS);
+
 // First, so even a request that fails in a later middleware gets an id and a log line.
 app.use(requestLogger);
 // Security headers on every response. For a JSON API the important ones are

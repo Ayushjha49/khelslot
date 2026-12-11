@@ -26,7 +26,9 @@ let isGuestFallback = false;
  * always sends the CURRENT access token, not the one from when the page loaded.
  */
 export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
-  import.meta.env.VITE_API_URL,
+  // Straight to the API server, not through Vercel: Vercel rewrites don't carry WebSockets, and
+  // the socket logs in with the access token, so it needs no cookie. Dev: same as the API URL.
+  import.meta.env.VITE_SOCKET_URL ?? import.meta.env.VITE_API_URL,
   {
     autoConnect: false,
     withCredentials: true,

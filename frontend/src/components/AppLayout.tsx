@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 
 import { AppHeader } from './AppHeader';
 import { ErrorBoundary } from './ErrorBoundary';
+import { ServerWakeNotice } from './ServerWakeNotice';
 
 /**
  * Shared frame for every page: header on top, the matched page in <Outlet />.
@@ -21,6 +22,7 @@ export function AppLayout() {
         Skip to content
       </a>
       <AppHeader />
+      <ServerWakeNotice />
       <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {/* Suspense shows the fallback while a lazily loaded page downloads (see App.tsx); if
             the download fails (offline, or an old file gone after a deploy), the boundary
