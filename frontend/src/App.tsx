@@ -14,6 +14,7 @@ import { OwnerHomePage } from './pages/OwnerHomePage';
 import { PaymentCallbackPage } from './pages/PaymentCallbackPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { VenueCalendarPage } from './pages/VenueCalendarPage';
+import { VenueReviewsPage } from './pages/VenueReviewsPage';
 import { VenueDetailPage } from './pages/VenueDetailPage';
 import { VenuesPage } from './pages/VenuesPage';
 import { RequireAuth } from './routes/RequireAuth';
@@ -77,6 +78,7 @@ export function App() {
           <Route path="venues/new" element={<NewVenuePage />} />
           <Route path="venues/:venueId" element={<ManageVenuePage />} />
           <Route path="venues/:venueId/calendar" element={<VenueCalendarPage />} />
+          <Route path="venues/:venueId/reviews" element={<VenueReviewsPage />} />
           <Route
             path="venues/:venueId/dashboard"
             element={

@@ -6,6 +6,8 @@ import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { myBookingKey } from '../features/bookings/booking-query-keys';
 import { BookingStatusBadge } from '../features/bookings/BookingStatusBadge';
+import { ReviewForm } from '../features/reviews/ReviewForm';
+import { ReviewStars } from '../features/reviews/ReviewStars';
 import { HoldCountdown } from '../features/bookings/HoldCountdown';
 import { CheckPaymentButton } from '../features/payments/CheckPaymentButton';
 import { RefundNotice } from '../features/payments/RefundNotice';
@@ -98,6 +100,19 @@ export function BookingPage() {
               className="text-accent-ink underline"
             >
               Book again
+            </Link>
+          </p>
+        )}
+
+        {booking.canReview && <ReviewForm bookingId={booking.id} venueName={booking.venue.name} />}
+        {booking.review && (
+          <p className="text-sm text-muted">
+            You rated this game <ReviewStars rating={booking.review.rating} />.{' '}
+            <Link
+              to={`/venues/${booking.venue.slug}#reviews`}
+              className="text-accent-ink underline"
+            >
+              See the venue's reviews
             </Link>
           </p>
         )}

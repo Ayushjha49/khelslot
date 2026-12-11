@@ -26,6 +26,7 @@
   --color-booked: #ecefe8; /* booked / past slot tint */
   --color-booked-ink: #5d6873;
   --color-held: #d18a12; /* "On hold" dashed border only */
+  --color-star: #d18a12; /* rating stars (same amber as "held", but its own role) */
 
   /* Semantic colours not in the design spec, kept as tokens so a dark theme can restyle them too. */
   --color-danger: #b42318;

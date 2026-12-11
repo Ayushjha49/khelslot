@@ -62,6 +62,9 @@ export function ManageVenuePage() {
             <Link to={`/owner/venues/${venue.id}/dashboard`} className={TEXT_LINK_CLASS}>
               Dashboard
             </Link>
+            <Link to={`/owner/venues/${venue.id}/reviews`} className={TEXT_LINK_CLASS}>
+              Reviews
+            </Link>
           </div>
         )}
         {venue.status === 'PENDING_APPROVAL' && (
