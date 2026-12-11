@@ -47,6 +47,7 @@ export function ManageVenuePage() {
 
   return (
     <div className="max-w-3xl space-y-6">
+      <title>Manage venue · KhelSlot</title>
       <div className="space-y-2">
         <Link to="/owner" className="text-sm text-accent-ink hover:underline">
           ← My venues

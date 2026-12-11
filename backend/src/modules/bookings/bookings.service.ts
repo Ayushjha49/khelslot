@@ -15,6 +15,7 @@ import type { VenueBookingEvent } from '../realtime/realtime.types.js';
 import { fireAndForget, notifyBookingCancelled } from '../notifications/notifications.service.js';
 import {
   assertNotBlocked,
+  bookingChangedError,
   expireLapsedHolds,
   lockCourt,
   NO_OVERLAP_CONSTRAINT,
@@ -265,7 +266,7 @@ export async function cancelBooking(bookingId: string, userId: string, now = new
     return updated.count;
   });
   if (count === 0) {
-    throw new AppError(409, 'This booking just changed. Refresh and try again.', 'BOOKING_CHANGED');
+    throw bookingChangedError();
   }
   const cancelled = await getMyBooking(bookingId, userId, now);
   emitSlotUpdated(booking.courtId, booking.startsAt);

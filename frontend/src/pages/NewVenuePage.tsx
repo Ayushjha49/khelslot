@@ -23,6 +23,7 @@ export function NewVenuePage() {
 
   return (
     <div className="max-w-2xl space-y-6">
+      <title>Add a venue · KhelSlot</title>
       <h1 className="text-2xl font-bold text-ink">Add a venue</h1>
       <VenueSetupSteps currentTab="details" />
       <div className="rounded-2xl border border-border bg-surface p-6">

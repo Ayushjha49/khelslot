@@ -44,6 +44,7 @@ export function BookingPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
+      <title>Booking · KhelSlot</title>
       <Link to="/bookings" className="text-sm text-accent-ink underline">
         ← My bookings
       </Link>

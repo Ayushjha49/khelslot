@@ -35,6 +35,7 @@ export function AccountPage() {
   const { user } = account;
   return (
     <div className="max-w-md rounded-2xl border border-border bg-surface p-6">
+      <title>My account · KhelSlot</title>
       <h1 className="mb-4 text-2xl font-bold text-ink">My account</h1>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted">Name</dt>

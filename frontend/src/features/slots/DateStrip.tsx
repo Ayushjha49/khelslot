@@ -25,12 +25,12 @@ export function DateStrip({ dates, selectedDate, onDateSelect }: DateStripProps)
             aria-pressed={isSelected}
             className={`flex min-w-16 shrink-0 flex-col items-center rounded-xl border px-3 py-2 text-sm transition-colors ${
               isSelected
-                ? 'border-accent bg-accent text-ink'
+                ? 'border-accent bg-accent text-on-accent'
                 : 'border-border bg-surface text-ink hover:border-accent-ink'
             }`}
           >
             <span className="font-medium">{index === 0 ? 'Today' : weekday}</span>
-            <span className={isSelected ? 'text-ink' : 'text-muted'}>{dayMonth}</span>
+            <span className={isSelected ? 'text-on-accent' : 'text-muted'}>{dayMonth}</span>
           </button>
         );
       })}

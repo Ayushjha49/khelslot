@@ -116,7 +116,7 @@ export function VenuePhotosSection({ venue }: { venue: Venue }) {
       )}
 
       {spaceLeft > 0 ? (
-        <label className="inline-block cursor-pointer rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-booked has-disabled:cursor-not-allowed has-disabled:opacity-60">
+        <label className="inline-block cursor-pointer rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-booked has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-ink">
           {upload.isPending ? 'Uploading…' : 'Add photos'}
           <input
             type="file"

@@ -87,7 +87,7 @@ function toScheduleInput(values: ScheduleFormValues): CourtScheduleInput {
 }
 
 const selectClass =
-  'rounded-xl border border-border bg-surface px-2 py-1 text-sm focus:border-accent-ink focus:outline-none';
+  'rounded-xl border border-border bg-surface px-2 py-1 text-sm focus:border-accent-ink focus:ring-2 focus:ring-accent-ink/20 focus:outline-none';
 
 export function CourtScheduleEditor({ court }: { court: Court }) {
   const queryClient = useQueryClient();

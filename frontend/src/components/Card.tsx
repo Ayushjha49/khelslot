@@ -11,7 +11,7 @@ type CardProps = ComponentProps<'div'> & {
 export function Card({ isFloating = false, className = '', ...props }: CardProps) {
   return (
     <div
-      className={`${CARD_CLASS} ${isFloating ? 'shadow-xl shadow-ink/10' : ''} ${className}`}
+      className={`${CARD_CLASS} ${isFloating ? 'shadow-xl shadow-shadow/10' : ''} ${className}`}
       {...props}
     />
   );

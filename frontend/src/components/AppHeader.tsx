@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router';
 
 import { useAuth } from '../hooks/useAuth';
+import { ThemeToggle } from './ThemeToggle';
 import { buttonClass } from './ui-classes';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -76,7 +77,10 @@ export function AppHeader() {
             ))}
         </div>
 
-        {mainAction}
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          {mainAction}
+        </div>
       </nav>
     </header>
   );

@@ -55,6 +55,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto max-w-sm rounded-2xl border border-border bg-surface p-6">
+      <title>Log in · KhelSlot</title>
       <h1 className="mb-6 text-2xl font-bold text-ink">Log in</h1>
 
       {/* noValidate: let Zod show our messages instead of the browser's built-in popups. */}

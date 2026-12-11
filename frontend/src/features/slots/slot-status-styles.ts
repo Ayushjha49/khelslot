@@ -37,8 +37,8 @@ export const SLOT_STATUS_STYLES: Record<
   },
 };
 
-/** The player's chosen slot: lime fill, ink text. */
-export const SELECTED_SLOT_CLASS = 'border-accent bg-accent text-ink';
+/** The player's chosen slot: lime fill, dark text. */
+export const SELECTED_SLOT_CLASS = 'border-accent bg-accent text-on-accent';
 
 // The order the legend lists them in.
 export const SLOT_STATUS_ORDER: SlotStatus[] = ['AVAILABLE', 'HELD', 'BOOKED', 'BLOCKED', 'PAST'];
