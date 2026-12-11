@@ -17,7 +17,7 @@ import { VENUE_AREAS } from '../features/venues/venue-options';
 import { usePublicVenues } from '../hooks/usePublicVenues';
 import { formatDateChip } from '../lib/kathmandu-date';
 
-const NEWEST_VENUES_COUNT = 3;
+const TOP_RATED_VENUES_COUNT = 3;
 
 /** "Today", "Tomorrow", then "Mon, Dec 14": labels for the date select. */
 function formatDateOption(date: string, index: number): string {
@@ -27,13 +27,14 @@ function formatDateOption(date: string, index: number): string {
   return `${weekday}, ${dayMonth}`;
 }
 
-/** The landing page: hero with an area + date search, then the newest venues. */
+/** The landing page: hero with an area + date search, then the top-rated venues. */
 export function HomePage() {
   const navigate = useNavigate();
   const dates = getBookableDates();
   const [area, setArea] = useState('');
   const [date, setDate] = useState(dates[0]!);
-  const newest = usePublicVenues({ sort: 'newest', limit: NEWEST_VENUES_COUNT });
+  // `rating` sorts by average stars, then review count; unrated venues come last (venues service).
+  const topRated = usePublicVenues({ sort: 'rating', limit: TOP_RATED_VENUES_COUNT });
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,18 +129,18 @@ export function HomePage() {
       <section className="space-y-5">
         <div className="flex items-end justify-between gap-2">
           <div className="space-y-1">
-            <Eyebrow>Just added</Eyebrow>
-            <h2 className="text-2xl font-bold tracking-tight text-ink">Newest courts</h2>
+            <Eyebrow>Players’ favourites</Eyebrow>
+            <h2 className="text-2xl font-bold tracking-tight text-ink">Top rated courts</h2>
           </div>
           <Link to="/venues" className={`text-sm ${TEXT_LINK_CLASS}`}>
             See all venues ›
           </Link>
         </div>
-        {newest.isPending && <VenueGridSkeleton count={NEWEST_VENUES_COUNT} />}
-        {newest.error && (
+        {topRated.isPending && <VenueGridSkeleton count={TOP_RATED_VENUES_COUNT} />}
+        {topRated.error && (
           <p className="text-muted">Venues can't be loaded right now. Please try again later.</p>
         )}
-        {newest.data && <VenueGrid venues={newest.data.venues} />}
+        {topRated.data && <VenueGrid venues={topRated.data.venues} />}
       </section>
 
       <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
