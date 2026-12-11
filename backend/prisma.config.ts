@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { defineConfig, env } from 'prisma/config';
 
 // Prisma 7 no longer reads .env by itself. The official docs use `dotenv`, but Node 22 has the
-// same feature built in (Stage 0 chose Node's `--env-file` over dotenv, so we stay consistent).
+// same feature built in (the project uses Node's `--env-file` instead of dotenv everywhere, so we stay consistent).
 // In production there is no .env file: the host injects real env vars, so a missing file is fine.
 if (existsSync('.env')) {
   process.loadEnvFile('.env');

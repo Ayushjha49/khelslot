@@ -65,7 +65,7 @@ export function generateSlots(input: SlotGenerationInput): Slot[] {
   );
 
   const slots: Slot[] = [];
-  // The grid starts at opening time; Stage 3's schedule validation guarantees the day is a whole
+  // The grid starts at opening time; the court schedule validation guarantees the day is a whole
   // number of slots and every price boundary falls on a slot start.
   for (
     let startMinute = hours.openMinute;
