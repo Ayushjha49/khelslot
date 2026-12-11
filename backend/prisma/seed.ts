@@ -83,6 +83,8 @@ type VenueSeed = {
   amenities: string[];
   status: VenueStatus;
   rejectionReason?: string;
+  /** Files in frontend/public/demo-venues/ (stock photos, see CREDITS.md there). */
+  photos: string[];
   normalPriceRupees: number;
   peakPriceRupees: number;
   courts: CourtSeed[];
@@ -93,6 +95,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'ramesh',
     name: 'Baneshwor Futsal Arena',
     slug: 'baneshwor-futsal-arena',
+    photos: ['baneshwor-1.jpg', 'baneshwor-2.jpg'],
     description:
       'Two floodlit courts close to the main Baneshwor chowk. Popular for after-office games.',
     area: 'Baneshwor',
@@ -124,6 +127,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'sunita',
     name: 'Jhamsikhel Futsal Hub',
     slug: 'jhamsikhel-futsal-hub',
+    photos: ['jhamsikhel-1.jpg', 'jhamsikhel-2.jpg'],
     description: 'A cosy rooftop court in Jhamsikhel with a small café for after the match.',
     area: 'Lalitpur',
     city: 'Lalitpur',
@@ -148,6 +152,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'bikash',
     name: 'Suryabinayak Sports Ground',
     slug: 'suryabinayak-sports-ground',
+    photos: ['suryabinayak-1.jpg', 'suryabinayak-2.jpg'],
     description: 'Spacious two-court ground on the Araniko Highway with plenty of parking.',
     area: 'Bhaktapur',
     city: 'Bhaktapur',
@@ -178,6 +183,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'bikash',
     name: 'Kalanki Kick-Off Futsal',
     slug: 'kalanki-kick-off-futsal',
+    photos: ['kalanki-1.jpg'],
     description: 'Indoor court near the Kalanki ring road junction, playable in any weather.',
     area: 'Kalanki',
     city: 'Kathmandu',
@@ -203,6 +209,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'ramesh',
     name: 'Budhanilkantha Futsal Park',
     slug: 'budhanilkantha-futsal-park',
+    photos: ['budhanilkantha-1.jpg'],
     description: 'New court at the foot of Shivapuri hill. Opening soon.',
     area: 'Budhanilkantha',
     city: 'Kathmandu',
@@ -228,6 +235,7 @@ const VENUES: VenueSeed[] = [
     ownerKey: 'bikash',
     name: 'Chabahil Sports Hub',
     slug: 'chabahil-sports-hub',
+    photos: [], // rejected for having no photos
     description: 'Futsal on the rooftop of the Chabahil sports complex, with city views.',
     area: 'Chabahil',
     city: 'Kathmandu',
@@ -503,6 +511,9 @@ async function main(): Promise<void> {
             lng: venue.lng,
             phone: venue.phone,
             amenities: venue.amenities,
+            // Served by the frontend (Vercel in production, Vite locally), so they need no
+            // Cloudinary account. The venues service accepts this folder as a photo source.
+            images: venue.photos.map((file) => `${env.FRONTEND_URL}/demo-venues/${file}`),
             status: venue.status,
             rejectionReason: venue.rejectionReason ?? null,
           },

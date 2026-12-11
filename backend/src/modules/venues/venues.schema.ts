@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { env } from '../../config/env.js';
 import { getCloudinaryConfig, getImageUrlPrefix } from '../../lib/cloudinary.js';
 import { optionalQueryValue } from '../../lib/query-schemas.js';
 
@@ -7,16 +8,27 @@ import { VENUE_AMENITIES, VENUE_AREAS, VENUE_CITIES } from './venues.constants.j
 
 // The browser uploads straight to Cloudinary and then sends us the resulting URL. Never trust it:
 // only URLs delivered from OUR Cloudinary account are accepted, so nobody can attach arbitrary
-// (tracking, offensive, broken) images from elsewhere.
+// (tracking, offensive, broken) images from elsewhere. The one other source: the demo photos the
+// seed attaches, served by our own frontend, so a demo owner can still save their photo list.
 const MAX_VENUE_IMAGES = 8;
+const DEMO_PHOTOS_PATH = '/demo-venues/';
 
-const venueImageUrlSchema = z.url().refine(
-  (url) => {
-    const config = getCloudinaryConfig();
-    return config !== null && url.startsWith(getImageUrlPrefix(config.cloudName));
-  },
-  { message: 'must be an image uploaded to this site' },
-);
+function isOurDemoPhoto(url: string): boolean {
+  // `new URL` resolves `..`, so /demo-venues/../anything can't sneak out of the folder.
+  const parsed = new URL(url);
+  return parsed.origin === env.FRONTEND_URL && parsed.pathname.startsWith(DEMO_PHOTOS_PATH);
+}
+
+function isOurCloudinaryImage(url: string): boolean {
+  const config = getCloudinaryConfig();
+  return config !== null && url.startsWith(getImageUrlPrefix(config.cloudName));
+}
+
+const venueImageUrlSchema = z
+  .url()
+  .refine((url) => isOurCloudinaryImage(url) || isOurDemoPhoto(url), {
+    message: 'must be an image uploaded to this site',
+  });
 
 export const venueIdParamsSchema = z.object({
   venueId: z.uuid('must be a valid venue id'),
