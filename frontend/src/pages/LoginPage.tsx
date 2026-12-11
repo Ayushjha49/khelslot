@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { getApiErrorMessage } from '../api/api-client';
 import { TextField } from '../components/TextField';
 import { type LoginFormValues, loginSchema } from '../features/auth/auth-schemas';
-import { getHomePath } from '../features/auth/home-path';
+import { getPostLoginPath, type LoginRedirectState } from '../features/auth/home-path';
 import { useAuth } from '../hooks/useAuth';
 import { buttonClass } from '../components/ui-classes';
 
@@ -22,7 +22,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   // Set by RequireAuth when it redirected here from a protected page.
-  const redirectTo = (location.state as { from?: string } | null)?.from;
+  const redirect = location.state as LoginRedirectState | null;
 
   const {
     register,
@@ -35,7 +35,7 @@ export function LoginPage() {
   async function handleLogin(values: LoginFormValues) {
     try {
       const loggedInUser = await login(values);
-      navigate(redirectTo ?? getHomePath(loggedInUser.role), { replace: true });
+      navigate(getPostLoginPath(redirect, loggedInUser.role), { replace: true });
     } catch (error) {
       // `root.*` errors belong to the whole form, not to one field.
       setError('root.server', { message: getApiErrorMessage(error) });
@@ -50,7 +50,7 @@ export function LoginPage() {
   }
 
   if (user) {
-    return <Navigate to={redirectTo ?? getHomePath(user.role)} replace />;
+    return <Navigate to={getPostLoginPath(redirect, user.role)} replace />;
   }
 
   return (

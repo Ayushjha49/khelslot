@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 
 import type { Role } from '../api/api-types';
+import { type LoginRedirectState } from '../features/auth/home-path';
 import { useAuth } from '../hooks/useAuth';
 
 type RequireAuthProps = {
@@ -26,10 +27,13 @@ export function RequireAuth({ children, roles }: RequireAuthProps) {
 
   if (!user) {
     // Remember where they were going, query string included (e.g. Khalti's ?pidx=…), so login
-    // can send them back to exactly that page.
-    return (
-      <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
-    );
+    // can send them back to exactly that page, and who may open it, so login can send anyone
+    // else to their own home instead.
+    const redirect: LoginRedirectState = {
+      from: `${location.pathname}${location.search}`,
+      allowedRoles: roles,
+    };
+    return <Navigate to="/login" replace state={redirect} />;
   }
 
   if (roles && !roles.includes(user.role)) {
