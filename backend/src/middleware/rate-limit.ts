@@ -6,6 +6,11 @@ import { AppError } from '../lib/app-error.js';
 
 const MINUTE_MS = 60 * 1000;
 
+function emailInBody(req: Request): string | undefined {
+  const email: unknown = (req.body as { email?: unknown } | undefined)?.email;
+  return typeof email === 'string' ? email : undefined;
+}
+
 interface RateLimitOptions {
   windowMs: number;
   limit: number;
@@ -16,6 +21,8 @@ interface RateLimitOptions {
   keyBy: 'ip' | 'user' | 'email';
   /** Count only failed requests (4xx/5xx), so a correct login never uses up the allowance. */
   shouldCountOnlyFailures?: boolean;
+  /** Requests this returns true for are neither counted nor limited. */
+  shouldSkip?: (req: Request) => boolean;
   /** Exported for the rate-limit tests, which need a limiter that does count. */
   isEnabled?: boolean;
 }
@@ -33,6 +40,7 @@ export function createRateLimit({
   limit,
   keyBy,
   shouldCountOnlyFailures = false,
+  shouldSkip = () => false,
   isEnabled = env.NODE_ENV !== 'test',
 }: RateLimitOptions) {
   return rateLimit({
@@ -44,13 +52,13 @@ export function createRateLimit({
     // so counting single IPv6 addresses would let a client dodge the limit by rotating them.
     keyGenerator: (req: Request) => {
       if (keyBy === 'user' && req.user) return `user:${req.user.id}`;
-      const email: unknown = (req.body as { email?: unknown } | undefined)?.email;
-      if (keyBy === 'email' && typeof email === 'string') return `email:${email}`;
+      const email = emailInBody(req);
+      if (keyBy === 'email' && email) return `email:${email}`;
       return ipKeyGenerator(req.ip ?? '');
     },
     skipSuccessfulRequests: shouldCountOnlyFailures,
     // Tests fire many requests in a row from the same IP.
-    skip: () => !isEnabled,
+    skip: (req: Request) => !isEnabled || shouldSkip(req),
     // Go through the central error handler so the response has our usual error shape.
     handler: (_req, _res, next) => {
       next(new AppError(429, 'Too many requests, please try again later', 'TOO_MANY_REQUESTS'));
@@ -70,13 +78,16 @@ export const authRateLimit = createRateLimit({ windowMs: 15 * MINUTE_MS, limit: 
  * X-Forwarded-For when calling the API host directly). Only failures count, so the owner of the
  * account is never blocked by their own correct logins. Trade-off: someone who knows an email can
  * lock that account's login for 15 minutes on purpose; for a demo that's better than unlimited
- * guessing. Mount it AFTER validate, so the email is already trimmed and lowercased.
+ * guessing. The public demo logins (DEMO_ACCOUNT_EMAILS) are exempt: their password is published, so
+ * the lock would protect nothing and only let a stranger block the demo. The IP limit still applies.
+ * Mount it AFTER validate, so the email is already trimmed and lowercased.
  */
 export const loginAccountRateLimit = createRateLimit({
   windowMs: 15 * MINUTE_MS,
   limit: 10,
   keyBy: 'email',
   shouldCountOnlyFailures: true,
+  shouldSkip: (req) => env.DEMO_ACCOUNT_EMAILS.has(emailInBody(req) ?? ''),
 });
 
 /**

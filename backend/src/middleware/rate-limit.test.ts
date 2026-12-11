@@ -87,4 +87,31 @@ describe('createRateLimit', () => {
     // Same IP, another account: not blocked.
     expect((await login('ram@example.com', 'right')).status).toBe(200);
   });
+
+  it('lets listed accounts skip the per-account limit, so nobody can lock a public demo login', async () => {
+    const demoEmails = new Set(['sita@example.com']);
+    const testApp = express();
+    testApp.use(express.json());
+    testApp.post(
+      '/login',
+      createRateLimit({
+        windowMs: 60_000,
+        limit: 1,
+        keyBy: 'email',
+        shouldCountOnlyFailures: true,
+        shouldSkip: (req) => demoEmails.has((req.body as { email: string }).email),
+        isEnabled: true,
+      }),
+      (_req, res) => {
+        res.status(401).json({ success: false, data: null });
+      },
+    );
+    testApp.use(errorHandler);
+    const failLogin = (email: string) =>
+      request(testApp).post('/login').send({ email, password: 'wrong' });
+
+    for (let i = 0; i < 3; i++) expect((await failLogin('sita@example.com')).status).toBe(401);
+    expect((await failLogin('admin@example.com')).status).toBe(401);
+    expect((await failLogin('admin@example.com')).status).toBe(429);
+  });
 });
