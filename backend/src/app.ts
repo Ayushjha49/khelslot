@@ -4,6 +4,7 @@ import express from 'express';
 
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { blocksRouter, courtBlocksRouter } from './modules/blocks/blocks.routes.js';
 import {
@@ -53,6 +54,7 @@ app.use('/api/me/bookings', myBookingsRouter);
 app.use('/api/payments', paymentsRouter);
 app.use('/api/reviews', reviewsRouter);
 app.use('/api/uploads', uploadsRouter);
+app.use('/api/admin', adminRouter);
 
 // Order matters: these two run only if no router above handled the request (or one threw).
 app.use(notFoundHandler);

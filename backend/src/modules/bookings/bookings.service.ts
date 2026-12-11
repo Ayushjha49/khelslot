@@ -39,7 +39,7 @@ export const bookingInclude = {
     take: 1,
   },
   // Whether (and how) the player already rated this game, for "Rate this game" on My bookings.
-  review: { select: { id: true, rating: true } },
+  review: { select: { id: true, rating: true, removedAt: true } },
 } satisfies Prisma.BookingInclude;
 
 type BookingWithCourt = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;

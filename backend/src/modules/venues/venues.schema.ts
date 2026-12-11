@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { getCloudinaryConfig, getImageUrlPrefix } from '../../lib/cloudinary.js';
+import { optionalQueryValue } from '../../lib/query-schemas.js';
 
 import { VENUE_AMENITIES, VENUE_AREAS, VENUE_CITIES } from './venues.constants.js';
 
@@ -76,12 +77,6 @@ export type UpdateVenueInput = z.infer<typeof updateVenueSchema>;
 export const VENUE_SORTS = ['newest', 'price-asc', 'price-desc', 'name', 'rating'] as const;
 export const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 50;
-
-// Query strings are always text, and an emptied filter arrives as "" (e.g. `?area=`).
-// Treat "" as "not given" so clearing a filter in the UI never causes a 400.
-function optionalQueryValue<T extends z.ZodType>(schema: T) {
-  return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
-}
 
 // Prices are in paisa, like everywhere else in the API (docs/CONVENTIONS.md: money).
 const pricePaisaQuerySchema = z.coerce.number().int().min(0, 'must be 0 or more');

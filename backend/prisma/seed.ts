@@ -74,6 +74,7 @@ type VenueSeed = {
   phone: string;
   amenities: string[];
   status: VenueStatus;
+  rejectionReason?: string;
   normalPriceRupees: number;
   peakPriceRupees: number;
   courts: CourtSeed[];
@@ -214,6 +215,33 @@ const VENUES: VenueSeed[] = [
       },
     ],
   },
+  {
+    // Rejected by the admin, with a reason the owner sees; the owner can fix it and resubmit.
+    ownerKey: 'bikash',
+    name: 'Chabahil Sports Hub',
+    slug: 'chabahil-sports-hub',
+    description: 'Futsal on the rooftop of the Chabahil sports complex, with city views.',
+    area: 'Chabahil',
+    city: 'Kathmandu',
+    address: 'Chabahil Chowk, Kathmandu',
+    lat: 27.7175,
+    lng: 85.346,
+    phone: '014470006',
+    amenities: ['Floodlights'],
+    status: VenueStatus.REJECTED,
+    rejectionReason:
+      'The address could not be verified and there are no photos. Please add photos of the court and the entrance.',
+    normalPriceRupees: 1400,
+    peakPriceRupees: 1700,
+    courts: [
+      {
+        key: 'chabahil-a',
+        name: 'Court A',
+        type: CourtType.FIVE_A_SIDE,
+        surface: 'Artificial turf',
+      },
+    ],
+  },
 ];
 
 // `player` is an index into PLAYERS; `walkIn` is a phone customer without an account.
@@ -226,6 +254,8 @@ type BookingSeed = {
   walkIn?: { name: string; phone: string };
   status?:
     typeof BookingStatus.CANCELLED | typeof BookingStatus.EXPIRED | typeof BookingStatus.NO_SHOW;
+  /** A CANCELLED booking that had been paid: its payment is owed back, or already refunded. */
+  refund?: typeof PaymentStatus.REFUND_REQUIRED | typeof PaymentStatus.REFUNDED;
 };
 
 const BOOKINGS: BookingSeed[] = [
@@ -257,6 +287,7 @@ const BOOKINGS: BookingSeed[] = [
     startHour: 19,
     player: 7,
     status: BookingStatus.CANCELLED,
+    refund: PaymentStatus.REFUNDED,
   },
   {
     courtKey: 'suryabinayak-b',
@@ -304,6 +335,7 @@ const BOOKINGS: BookingSeed[] = [
     startHour: 20,
     player: 2,
     status: BookingStatus.CANCELLED,
+    refund: PaymentStatus.REFUND_REQUIRED, // shows up in the admin's refunds list
   },
   { courtKey: 'kalanki-a', dayOffset: 6, startHour: 18, player: 3 },
   { courtKey: 'baneshwor-a', dayOffset: 7, startHour: 19, player: 4 },
@@ -446,6 +478,7 @@ async function main(): Promise<void> {
             phone: venue.phone,
             amenities: venue.amenities,
             status: venue.status,
+            rejectionReason: venue.rejectionReason ?? null,
           },
         });
         for (const court of venue.courts) {
@@ -544,13 +577,14 @@ async function main(): Promise<void> {
           },
         });
 
-        // Walk-ins pay cash at the venue; cancelled/expired seed bookings were never paid.
-        // An online no-show paid in advance (and keeps the payment).
+        // Walk-ins pay cash at the venue; cancelled/expired seed bookings were never paid, unless
+        // marked with `refund`. An online no-show paid in advance (and keeps the payment).
         const isPaidOnline =
           !isWalkIn &&
           (status === BookingStatus.CONFIRMED ||
             status === BookingStatus.COMPLETED ||
-            status === BookingStatus.NO_SHOW);
+            status === BookingStatus.NO_SHOW ||
+            seed.refund !== undefined);
         if (isPaidOnline) {
           paymentNumber += 1;
           await tx.payment.create({
@@ -558,7 +592,8 @@ async function main(): Promise<void> {
               bookingId: booking.id,
               pidx: `seed-pidx-${String(paymentNumber).padStart(3, '0')}`, // fake Khalti id
               amountPaisa: pricePaisa,
-              status: PaymentStatus.COMPLETED,
+              status: seed.refund ?? PaymentStatus.COMPLETED,
+              refundedAt: seed.refund === PaymentStatus.REFUNDED ? addMinutes(now, -24 * 60) : null,
               createdAt: addMinutes(createdAt, 3),
             },
           });
