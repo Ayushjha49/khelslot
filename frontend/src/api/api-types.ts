@@ -38,6 +38,8 @@ export type Venue = {
   images: string[];
   amenities: string[];
   status: VenueStatus;
+  /** Why an admin rejected it, shown to the owner. Kept while it waits for review again. */
+  rejectionReason: string | null;
   isActive: boolean; // the owner's on/off switch, separate from admin approval
   createdAt: string;
   updatedAt: string;
@@ -183,8 +185,8 @@ export type Booking = {
   canCancel: boolean;
   /** True once the game is COMPLETED and not reviewed yet (the backend's rule). */
   canReview: boolean;
-  /** The player's own rating of this game, once given. */
-  review: { id: string; rating: number } | null;
+  /** The player's own rating of this game, once given. `removedAt`: hidden by a moderator. */
+  review: { id: string; rating: number; removedAt: string | null } | null;
   court: { id: string; name: string };
   venue: { id: string; name: string; slug: string; area: string; address: string };
   /** The most recent payment attempt, if any. */
@@ -282,9 +284,11 @@ export type VenueDashboardStats = {
 /**
  * INITIATED: link created, not settled yet · COMPLETED: paid and the booking confirmed ·
  * FAILED: link expired unpaid · CANCELLED: cancelled on Khalti's page ·
- * REFUND_REQUIRED: money received but no booking for it (to be refunded).
+ * REFUND_REQUIRED: money received but no booking for it (to be refunded) ·
+ * REFUNDED: an admin sent the money back.
  */
-export type PaymentStatus = 'INITIATED' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUND_REQUIRED';
+export type PaymentStatus =
+  'INITIATED' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUND_REQUIRED' | 'REFUNDED';
 
 export type PaymentSummary = {
   pidx: string;
@@ -305,6 +309,66 @@ export type PaymentVerification = {
     transactionId: string | null;
   };
   booking: Booking;
+};
+
+// ─── Admin ───────────────────────────────────────────────────────────────────
+
+/** A row of GET /api/admin/venues: the venue plus who owns it. */
+export type AdminVenue = Venue & {
+  owner: { id: string; name: string; email: string; phone: string; deactivatedAt: string | null };
+  _count: { courts: number };
+};
+
+export type AdminUser = User & {
+  deactivatedAt: string | null;
+  _count: { venues: number; bookings: number };
+};
+
+/** Unlike the public Review, the admin sees the author's full name and email. */
+export type AdminReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  ownerReply: string | null;
+  removedAt: string | null;
+  removalReason: string | null;
+  createdAt: string;
+  user: { id: string; name: string; email: string };
+  venue: { id: string; name: string; slug: string };
+  booking: { startsAt: string };
+};
+
+export type AdminPayment = {
+  id: string;
+  pidx: string;
+  amountPaisa: number;
+  status: PaymentStatus;
+  transactionId: string | null;
+  refundedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  booking: {
+    id: string;
+    startsAt: string;
+    endsAt: string;
+    status: BookingStatus;
+    user: { name: string; email: string; phone: string } | null;
+    court: { name: string; venue: { name: string } };
+  };
+};
+
+/** GET /api/admin/stats. "recent" = the last `windowDays` Kathmandu days, by play date. */
+export type PlatformStats = {
+  windowDays: number;
+  users: { players: number; owners: number; deactivated: number };
+  venues: { pendingApproval: number; approved: number; rejected: number };
+  bookings: { recent: number; allTime: number };
+  revenuePaisa: {
+    recent: { online: number; walkIn: number };
+    allTime: { online: number; walkIn: number };
+  };
+  refundsOwed: { count: number; amountPaisa: number };
+  reviewsRemoved: number;
 };
 
 // ─── Real-time (Socket.io) ─── mirrors backend/src/modules/realtime/realtime.types.ts

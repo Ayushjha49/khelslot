@@ -2,8 +2,14 @@ import { lazy, Suspense } from 'react';
 import { Outlet, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
+import { AdminNav } from './features/admin/AdminNav';
 import { OwnerBookingAlerts } from './features/realtime/OwnerBookingAlerts';
 import { AccountPage } from './pages/AccountPage';
+import { AdminOverviewPage } from './pages/AdminOverviewPage';
+import { AdminRefundsPage } from './pages/AdminRefundsPage';
+import { AdminReviewsPage } from './pages/AdminReviewsPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
+import { AdminVenuesPage } from './pages/AdminVenuesPage';
 import { BookingPage } from './pages/BookingPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
@@ -87,6 +93,23 @@ export function App() {
               </Suspense>
             }
           />
+        </Route>
+        {/* The admin area: one guard, tabs on top, the pages below. */}
+        <Route
+          path="admin"
+          element={
+            <RequireAuth roles={['ADMIN']}>
+              <h1 className="mb-4 font-display text-2xl font-bold text-ink">Admin</h1>
+              <AdminNav />
+              <Outlet />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<AdminOverviewPage />} />
+          <Route path="venues" element={<AdminVenuesPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="reviews" element={<AdminReviewsPage />} />
+          <Route path="refunds" element={<AdminRefundsPage />} />
         </Route>
       </Route>
     </Routes>

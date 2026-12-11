@@ -20,6 +20,9 @@ const reviewInclude = {
 
 type ReviewWithAuthor = Prisma.ReviewGetPayload<{ include: typeof reviewInclude }>;
 
+/** Reviews anyone but an admin may see: not removed by moderation. */
+export const VISIBLE_REVIEW_WHERE = { removedAt: null } satisfies Prisma.ReviewWhereInput;
+
 /**
  * "Sita Sharma" → "Sita S.": enough to feel like a real person, without putting a player's full
  * name on a public page.
@@ -97,6 +100,10 @@ export async function getOwnedReviewOrThrow(reviewId: string, ownerId: string) {
   if (review.venue.ownerId !== ownerId) {
     throw new AppError(403, 'You can only reply to reviews of your own venues', 'FORBIDDEN');
   }
+  // A removed review is gone for the owner too: no replying to something nobody can see.
+  if (review.removedAt) {
+    throw new AppError(404, 'Review not found', 'NOT_FOUND');
+  }
   return review;
 }
 
@@ -122,7 +129,7 @@ export async function replyToReview(
 async function getRatingCounts(venueId: string): Promise<Record<number, number>> {
   const groups = await prisma.review.groupBy({
     by: ['rating'],
-    where: { venueId },
+    where: { venueId, ...VISIBLE_REVIEW_WHERE },
     _count: { _all: true },
   });
   const counts: Record<number, number> = {};
@@ -131,18 +138,19 @@ async function getRatingCounts(venueId: string): Promise<Record<number, number>>
   return counts;
 }
 
-/** A page of one venue's reviews (newest first), with the star breakdown. */
+/** A page of one venue's visible reviews (newest first), with the star breakdown. */
 async function listVenueReviews(venueId: string, query: ListReviewsQuery) {
+  const where = { venueId, ...VISIBLE_REVIEW_WHERE };
   const [reviews, total, ratingCounts] = await Promise.all([
     prisma.review.findMany({
-      where: { venueId },
+      where,
       include: reviewInclude,
       // id as a tie-breaker, so two reviews with the same timestamp never swap between pages.
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     }),
-    prisma.review.count({ where: { venueId } }),
+    prisma.review.count({ where }),
     getRatingCounts(venueId),
   ]);
   return {

@@ -9,6 +9,7 @@ import {
   getPublicVenueBySlug,
   listMyVenues,
   listPublicVenues,
+  resubmitVenue,
   setVenueActive,
   updateVenue,
 } from './venues.service.js';
@@ -49,6 +50,11 @@ export const handleDeactivateVenue: RequestHandler = async (req, res) => {
 
 export const handleReactivateVenue: RequestHandler = async (req, res) => {
   const venue = await setVenueActive(getVenueId(res), getAuthUser(req).id, true);
+  res.json({ success: true, data: { venue } });
+};
+
+export const handleResubmitVenue: RequestHandler = async (req, res) => {
+  const venue = await resubmitVenue(getVenueId(res), getAuthUser(req).id);
   res.json({ success: true, data: { venue } });
 };
 

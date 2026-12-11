@@ -150,3 +150,41 @@ export function bookingReminderEmail(data: BookingEmailData): EmailMessage {
     link: { label: 'View booking', url: playerBookingUrl(data) },
   });
 }
+
+// ─── Venue approval (admin decisions) ────────────────────────────────────────
+
+export interface VenueDecisionEmailData {
+  venueId: string;
+  venueName: string;
+  venueSlug: string;
+  owner: { name: string; email: string };
+  /** Set for rejections only. */
+  reason?: string | null;
+}
+
+export function venueApprovedEmail(data: VenueDecisionEmailData): EmailMessage {
+  return render(data.owner.email, `Your venue is live: ${data.venueName}`, {
+    greeting: `Hi ${data.owner.name},`,
+    lines: [
+      `${data.venueName} has been approved and is now listed on KhelSlot.`,
+      'Players can see it and book any court that has opening hours and prices set.',
+    ],
+    details: [['Venue', data.venueName]],
+    link: { label: 'See it as players do', url: `${env.FRONTEND_URL}/venues/${data.venueSlug}` },
+  });
+}
+
+export function venueRejectedEmail(data: VenueDecisionEmailData): EmailMessage {
+  return render(data.owner.email, `Your venue needs changes: ${data.venueName}`, {
+    greeting: `Hi ${data.owner.name},`,
+    lines: [
+      `${data.venueName} was not approved for listing on KhelSlot yet.`,
+      'Fix the points below, then press "Submit for review again" on the venue page.',
+    ],
+    details: [
+      ['Venue', data.venueName],
+      ['Reason', data.reason ?? ''],
+    ],
+    link: { label: 'Open venue', url: `${env.FRONTEND_URL}/owner/venues/${data.venueId}` },
+  });
+}

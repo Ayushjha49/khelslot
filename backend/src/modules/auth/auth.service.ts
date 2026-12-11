@@ -64,7 +64,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthSession> {
 export async function loginUser(input: LoginInput): Promise<AuthSession> {
   const user = await prisma.user.findUnique({
     where: { email: input.email },
-    select: { ...publicUserSelect, passwordHash: true },
+    select: { ...publicUserSelect, passwordHash: true, deactivatedAt: true },
   });
 
   const isPasswordValid = await bcrypt.compare(
@@ -77,7 +77,13 @@ export async function loginUser(input: LoginInput): Promise<AuthSession> {
     throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
   }
 
-  const { passwordHash, ...publicUser } = user; // drop the hash before it can go anywhere
+  // Only after the password check: telling a stranger "this account is deactivated" would confirm
+  // the email exists. With the right password it's the owner of the account asking.
+  if (user.deactivatedAt) {
+    throw accountDeactivatedError();
+  }
+
+  const { passwordHash, deactivatedAt, ...publicUser } = user; // drop internal fields
   return createSession(publicUser);
 }
 
@@ -93,7 +99,7 @@ export async function rotateRefreshToken(refreshToken: string | undefined): Prom
 
   const stored = await prisma.refreshToken.findUnique({
     where: { tokenHash: hashToken(refreshToken) },
-    include: { user: { select: publicUserSelect } },
+    include: { user: { select: { ...publicUserSelect, deactivatedAt: true } } },
   });
 
   if (!stored) {
@@ -110,6 +116,13 @@ export async function rotateRefreshToken(refreshToken: string | undefined): Prom
     throw new AppError(401, 'Refresh token expired', 'UNAUTHORIZED');
   }
 
+  // Deactivation revokes every refresh token already, so this only matters for a token issued in
+  // the instant between the admin's click and that revoke. Belt and braces.
+  if (stored.user.deactivatedAt) {
+    throw accountDeactivatedError(401);
+  }
+  const { deactivatedAt, ...sessionUser } = stored.user;
+
   // Revoke the old token and create the new one atomically: never both valid, never neither.
   return prisma.$transaction(async (tx) => {
     // `revokedAt: null` in the WHERE makes this a compare-and-set: if two requests race with the
@@ -121,7 +134,7 @@ export async function rotateRefreshToken(refreshToken: string | undefined): Prom
     if (count === 0) {
       throw new AppError(401, 'Invalid refresh token', 'UNAUTHORIZED');
     }
-    return createSession(stored.user, tx);
+    return createSession(sessionUser, tx);
   });
 }
 
@@ -137,15 +150,35 @@ export async function revokeRefreshToken(refreshToken: string | undefined): Prom
 
 /** Fresh from the DB, not from the token: name/email changes show up immediately. */
 export async function getCurrentUser(userId: string): Promise<PublicUser> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: publicUserSelect });
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { ...publicUserSelect, deactivatedAt: true },
+  });
   if (!user) {
     // Valid token, but the account was deleted since it was issued.
     throw new AppError(401, 'User no longer exists', 'UNAUTHORIZED');
   }
-  return user;
+  if (user.deactivatedAt) {
+    throw accountDeactivatedError(401);
+  }
+  const { deactivatedAt, ...publicUser } = user;
+  return publicUser;
 }
 
-async function revokeAllUserTokens(userId: string): Promise<void> {
+/**
+ * 403 at login (right password, but the door is closed); 401 where a token was presented, so the
+ * frontend treats it like any other dead session and logs out.
+ */
+function accountDeactivatedError(statusCode: 401 | 403 = 403): AppError {
+  return new AppError(
+    statusCode,
+    'This account has been deactivated. Contact support if you think this is a mistake.',
+    'ACCOUNT_DEACTIVATED',
+  );
+}
+
+/** Logs a user out everywhere. Used on refresh-token reuse and when an admin deactivates them. */
+export async function revokeAllUserTokens(userId: string): Promise<void> {
   await prisma.refreshToken.updateMany({
     where: { userId, revokedAt: null },
     data: { revokedAt: new Date() },

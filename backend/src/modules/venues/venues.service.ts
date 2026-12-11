@@ -102,6 +102,28 @@ export async function setVenueActive(
   return prisma.venue.update({ where: { id: venueId }, data: { isActive } });
 }
 
+/**
+ * A rejected venue goes back into the admin's queue once the owner has fixed it (the reason is
+ * kept, so the admin sees what was wrong last time). An explicit action rather than "any edit
+ * resubmits", because the fix may be in the courts or photos, not in the venue's own fields,
+ * and the owner decides when it's ready.
+ *
+ * Edits to an APPROVED venue do NOT send it back for approval: hiding a live venue (and its
+ * bookable slots) for a typo fix would hurt owners and players. The admin can still take a venue
+ * down by rejecting it.
+ */
+export async function resubmitVenue(venueId: string, ownerId: string): Promise<Venue> {
+  const venue = await getOwnedVenueOrThrow(venueId, ownerId);
+  if (venue.status === VenueStatus.PENDING_APPROVAL) return venue; // already waiting: idempotent
+  if (venue.status !== VenueStatus.REJECTED) {
+    throw new AppError(409, 'Only a rejected venue can be resubmitted', 'VENUE_NOT_REJECTED');
+  }
+  return prisma.venue.update({
+    where: { id: venueId },
+    data: { status: VenueStatus.PENDING_APPROVAL },
+  });
+}
+
 export async function deleteVenue(venueId: string, ownerId: string): Promise<void> {
   await getOwnedVenueOrThrow(venueId, ownerId);
 
@@ -149,7 +171,8 @@ const PUBLIC_VENUE_SQL = Prisma.sql`v.status = ${VenueStatus.APPROVED}::venue_st
  * Shared by the list and the detail page so "starting price" means the same thing on both:
  *   - startingPricePaisa: the cheapest price rule of any ACTIVE court (null = nothing bookable yet)
  *   - courtCount: active courts only (inactive ones can't be booked)
- *   - averageRating: rounded to 1 decimal, null when there are no reviews
+ *   - averageRating: rounded to 1 decimal, null when there are no reviews; reviews removed by an
+ *     admin don't count (here, or anywhere else)
  * Casts: Postgres COUNT returns bigint and AVG returns numeric, which the driver would hand us as
  * BigInt/Decimal objects; ::int and ::float8 give plain JS numbers.
  */
@@ -158,8 +181,10 @@ const VENUE_STATS_COLUMNS = Prisma.sql`
      FROM pricing_rules pr JOIN courts c ON c.id = pr.court_id
     WHERE c.venue_id = v.id AND c.is_active) AS "startingPricePaisa",
   (SELECT COUNT(*)::int FROM courts c WHERE c.venue_id = v.id AND c.is_active) AS "courtCount",
-  (SELECT ROUND(AVG(r.rating), 1)::float8 FROM reviews r WHERE r.venue_id = v.id) AS "averageRating",
-  (SELECT COUNT(*)::int FROM reviews r WHERE r.venue_id = v.id) AS "reviewCount"`;
+  (SELECT ROUND(AVG(r.rating), 1)::float8 FROM reviews r
+    WHERE r.venue_id = v.id AND r.removed_at IS NULL) AS "averageRating",
+  (SELECT COUNT(*)::int FROM reviews r
+    WHERE r.venue_id = v.id AND r.removed_at IS NULL) AS "reviewCount"`;
 
 type VenueStats = {
   startingPricePaisa: number | null;

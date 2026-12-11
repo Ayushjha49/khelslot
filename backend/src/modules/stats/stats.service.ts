@@ -28,8 +28,8 @@ const BUSIEST_HOURS_COUNT = 3;
  *             never paid (walk-ins pay at the desk), so it earns nothing.
  * Holds (PENDING) haven't paid; CANCELLED and EXPIRED never happened.
  */
-const COUNTED_SQL = Prisma.sql`b.status IN ('CONFIRMED', 'COMPLETED', 'NO_SHOW')`;
-const EARNS_REVENUE_SQL = Prisma.sql`(b.status IN ('CONFIRMED', 'COMPLETED') OR (b.status = 'NO_SHOW' AND b.source = 'ONLINE'))`;
+export const COUNTED_SQL = Prisma.sql`b.status IN ('CONFIRMED', 'COMPLETED', 'NO_SHOW')`;
+export const EARNS_REVENUE_SQL = Prisma.sql`(b.status IN ('CONFIRMED', 'COMPLETED') OR (b.status = 'NO_SHOW' AND b.source = 'ONLINE'))`;
 
 /**
  * The owner's numbers for one venue. Every window is whole Kathmandu days by the slot's START

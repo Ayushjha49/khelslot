@@ -7,6 +7,8 @@ import {
   bookingReminderEmail,
   escapeHtml,
   type BookingEmailData,
+  venueApprovedEmail,
+  venueRejectedEmail,
 } from './notification-templates.js';
 
 // 2026-12-12 18:00–19:00 Kathmandu = 12:15–13:15 UTC.
@@ -59,5 +61,28 @@ describe('booking email templates', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
       '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
     );
+  });
+});
+
+describe('venue decision emails', () => {
+  const venue = {
+    venueId: 'venue-1',
+    venueName: 'Kalanki <Futsal>',
+    venueSlug: 'kalanki-futsal',
+    owner: { name: 'Ram', email: 'ram@test.com' },
+  };
+
+  it('approval links to the public venue page', () => {
+    const email = venueApprovedEmail(venue);
+    expect(email.to).toBe('ram@test.com');
+    expect(email.text).toContain('/venues/kalanki-futsal');
+  });
+
+  it('rejection carries the reason, HTML-escaped, and links to the owner page', () => {
+    const email = venueRejectedEmail({ ...venue, reason: 'Add <real> photos' });
+    expect(email.text).toContain('Reason: Add <real> photos');
+    expect(email.html).toContain('Add &lt;real&gt; photos');
+    expect(email.html).not.toContain('<real>');
+    expect(email.text).toContain('/owner/venues/venue-1');
   });
 });

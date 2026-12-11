@@ -52,6 +52,14 @@ export async function setVenueActive(venueId: string, isActive: boolean): Promis
   return response.data.data.venue;
 }
 
+/** A rejected venue goes back into the admin's approval queue. */
+export async function resubmitVenue(venueId: string): Promise<Venue> {
+  const response = await apiClient.post<ApiSuccess<{ venue: Venue }>>(
+    `/venues/${venueId}/resubmit`,
+  );
+  return response.data.data.venue;
+}
+
 export async function deleteVenue(venueId: string): Promise<void> {
   await apiClient.delete(`/venues/${venueId}`);
 }

@@ -12,6 +12,7 @@ import {
   handleListMyVenues,
   handleListPublicVenues,
   handleReactivateVenue,
+  handleResubmitVenue,
   handleUpdateVenue,
 } from './venues.controller.js';
 import {
@@ -53,6 +54,12 @@ venuesRouter.post(
   ownerOnly,
   validate({ params: venueIdParamsSchema }),
   handleReactivateVenue,
+);
+venuesRouter.post(
+  '/:venueId/resubmit',
+  ownerOnly,
+  validate({ params: venueIdParamsSchema }),
+  handleResubmitVenue,
 );
 venuesRouter.delete(
   '/:venueId',

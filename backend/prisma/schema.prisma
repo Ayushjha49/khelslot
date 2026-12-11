@@ -72,6 +72,7 @@ enum PaymentStatus {
   FAILED // link expired without payment
   CANCELLED // the player cancelled on Khalti's page
   REFUND_REQUIRED // money received but no booking to give for it (slot taken, booking cancelled)
+  REFUNDED // an admin refunded it from the Khalti merchant dashboard and marked it here
 
   @@map("payment_status")
 }
@@ -80,14 +81,17 @@ enum PaymentStatus {
 
 // One table for every person; `role` decides what they can do.
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String
-  email        String   @unique // stored lowercased by the app, so "Sita@x.com" can't register twice
-  phone        String
-  passwordHash String   @map("password_hash")
-  role         Role     @default(PLAYER)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String
+  email         String    @unique // stored lowercased by the app, so "Sita@x.com" can't register twice
+  phone         String
+  passwordHash  String    @map("password_hash")
+  role          Role      @default(PLAYER)
+  // Set by an admin: the account can no longer log in or refresh. Null = active. A timestamp
+  // rather than a boolean, so it also records when it happened.
+  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   venues        Venue[]
   bookings      Booking[]
@@ -116,27 +120,30 @@ model RefreshToken {
 // ─── Venues & courts ─────────────────────────────────────────────────────────
 
 model Venue {
-  id          String      @id @default(uuid()) @db.Uuid
-  ownerId     String      @map("owner_id") @db.Uuid
-  name        String
-  slug        String      @unique // URL-friendly name: /venues/baneshwor-futsal
-  description String
-  area        String // neighbourhood used for filtering, e.g. "Baneshwor"
-  city        String
-  address     String
+  id              String      @id @default(uuid()) @db.Uuid
+  ownerId         String      @map("owner_id") @db.Uuid
+  name            String
+  slug            String      @unique // URL-friendly name: /venues/baneshwor-futsal
+  description     String
+  area            String // neighbourhood used for filtering, e.g. "Baneshwor"
+  city            String
+  address         String
   // Float is fine for coordinates (not money): float64 is precise to well under a metre.
-  lat         Float?
-  lng         Float?
-  phone       String
-  images      String[]    @default([])
-  amenities   String[]    @default([])
-  status      VenueStatus @default(PENDING_APPROVAL)
+  lat             Float?
+  lng             Float?
+  phone           String
+  images          String[]    @default([])
+  amenities       String[]    @default([])
+  status          VenueStatus @default(PENDING_APPROVAL)
+  // The admin's last rejection reason, shown to the owner. Kept when the owner resubmits (the
+  // admin sees what was wrong last time), cleared on approval.
+  rejectionReason String?     @map("rejection_reason")
   // The owner's on/off switch, separate from admin approval (`status`): two different decisions
   // by two different people. Publicly visible = APPROVED AND isActive. Inactive venues keep all
   // their courts and booking history; existing bookings stay valid, new ones are refused.
-  isActive    Boolean     @default(true) @map("is_active")
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  isActive        Boolean     @default(true) @map("is_active")
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
   // Restrict: deleting an owner must not silently delete their business.
   owner   User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
@@ -268,6 +275,8 @@ model Payment {
   expiresAt     DateTime?       @map("expires_at") @db.Timestamptz
   // Khalti's transaction id from lookup, once paid. Needed to find or refund the payment later.
   transactionId String?         @map("transaction_id")
+  // When an admin marked a REFUND_REQUIRED payment as refunded (status REFUNDED).
+  refundedAt    DateTime?       @map("refunded_at") @db.Timestamptz
   rawResponse   Json?           @map("raw_response") // the provider's reply, kept for debugging/disputes
   createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz
@@ -281,11 +290,11 @@ model Payment {
 // ─── Reviews ─────────────────────────────────────────────────────────────────
 
 model Review {
-  id        String   @id @default(uuid()) @db.Uuid
-  venueId   String   @map("venue_id") @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
+  id             String    @id @default(uuid()) @db.Uuid
+  venueId        String    @map("venue_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
   // Unique: one review per booking, and a review always proves the player actually played.
-  bookingId String   @unique @map("booking_id") @db.Uuid
+  bookingId      String    @unique @map("booking_id") @db.Uuid
   // 1–5. Zod checks it at the API; the `reviews_rating_range` CHECK constraint (raw SQL in
   // migration 20261211034046_review_owner_reply) guards every other path, like the seed.
   rating         Int
@@ -293,6 +302,11 @@ model Review {
   // The venue owner's one public answer. Replying again overwrites it.
   ownerReply     String?   @map("owner_reply")
   ownerRepliedAt DateTime? @map("owner_replied_at") @db.Timestamptz
+  // Moderation: an admin hides an abusive review instead of deleting it. The row stays as
+  // evidence, and keeps the booking "reviewed", so the player can't simply post it again.
+  // Every public read and the rating averages skip removed reviews.
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz
+  removalReason  String?   @map("removal_reason")
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   venue   Venue   @relation(fields: [venueId], references: [id], onDelete: Restrict)

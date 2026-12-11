@@ -27,7 +27,7 @@ export function BookingCard({ booking }: { booking: Booking }) {
       {booking.canReview && (
         <p className="mt-2 text-sm font-medium text-accent-ink">Rate this game ›</p>
       )}
-      {booking.review && (
+      {booking.review && !booking.review.removedAt && (
         <p className="mt-2 text-sm text-muted">
           You rated it <ReviewStars rating={booking.review.rating} />
         </p>

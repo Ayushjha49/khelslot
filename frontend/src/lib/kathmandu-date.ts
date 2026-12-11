@@ -59,3 +59,15 @@ export function formatKathmanduTimeRange(startsAt: string, endsAt: string): stri
   const date = getKathmanduToday(new Date(startsAt)); // the Kathmandu calendar date of the start
   return `${formatLongDate(date)} · ${formatKathmanduTime(startsAt)} – ${formatKathmanduTime(endsAt)}`;
 }
+
+const dayWithYearFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: KATHMANDU_TIME_ZONE,
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** "2026-12-11T03:00:00.000Z" → "Dec 11, 2026" (the Kathmandu calendar day). */
+export function formatKathmanduDay(isoInstant: string): string {
+  return dayWithYearFormatter.format(new Date(isoInstant));
+}

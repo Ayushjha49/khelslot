@@ -60,6 +60,11 @@ export function AppHeader() {
                     Owner area
                   </NavLink>
                 )}
+                {user.role === 'ADMIN' && (
+                  <NavLink to="/admin" className={navLinkClass}>
+                    Admin
+                  </NavLink>
+                )}
                 <NavLink to="/account" className={navLinkClass}>
                   {user.name}
                 </NavLink>

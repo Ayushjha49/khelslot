@@ -1,4 +1,4 @@
-import type { Prisma } from '../../generated/prisma/client.js';
+import { VenueStatus, type Prisma } from '../../generated/prisma/client.js';
 import { sendEmail, type EmailMessage } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import {
@@ -8,6 +8,8 @@ import {
   bookingConfirmedPlayerEmail,
   bookingReminderEmail,
   type BookingEmailData,
+  venueApprovedEmail,
+  venueRejectedEmail,
 } from './notification-templates.js';
 
 /**
@@ -95,6 +97,34 @@ export async function sendBookingReminder(booking: BookingForEmail): Promise<voi
   const data = toBookingEmailData(booking);
   if (!data) return;
   await sendEmail(bookingReminderEmail(data));
+}
+
+/** An admin decided on a venue: tell its owner (with the reason, if rejected). */
+export async function notifyVenueDecision(venueId: string): Promise<void> {
+  const venue = await prisma.venue.findUnique({
+    where: { id: venueId },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      status: true,
+      rejectionReason: true,
+      owner: { select: { name: true, email: true } },
+    },
+  });
+  // Read the status now rather than trusting the caller: if a second admin reversed the decision
+  // in the meantime, the owner hears the current one.
+  if (!venue || venue.status === VenueStatus.PENDING_APPROVAL) return;
+  const data = {
+    venueId: venue.id,
+    venueName: venue.name,
+    venueSlug: venue.slug,
+    owner: venue.owner,
+    reason: venue.rejectionReason,
+  };
+  await sendEmail(
+    venue.status === VenueStatus.APPROVED ? venueApprovedEmail(data) : venueRejectedEmail(data),
+  );
 }
 
 /**
