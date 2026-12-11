@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { blockDemoAccounts } from '../../middleware/block-demo-accounts.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { requireRole } from '../../middleware/require-role.js';
 import { handleCreateVenueImageSignature } from './uploads.controller.js';
@@ -14,5 +15,6 @@ uploadsRouter.post(
   '/venue-image-signature',
   requireAuth,
   requireRole('OWNER'),
+  blockDemoAccounts,
   handleCreateVenueImageSignature,
 );
