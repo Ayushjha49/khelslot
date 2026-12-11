@@ -1,0 +1,47 @@
+# Wipes the live demo database and seeds it again: fresh demo bookings around today's date, and
+# anything visitors changed is undone. Runs every night, or by hand from the Actions tab
+# ("Reset demo data" → "Run workflow"). It also applies new migrations first.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   DEMO_DATABASE_URL    the Neon connection string
+#   SEED_ADMIN_PASSWORD  the admin's private password (the public demo password can't open admin)
+name: Reset demo data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 21 * * *' # 21:15 UTC = 03:00 in Kathmandu (UTC+05:45)
+
+# Never two resets at once.
+concurrency: reset-demo
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+      SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+      # The live site's address: the demo venue photos are served from it.
+      FRONTEND_URL: https://khelslot.vercel.app
+      # The app config insists on one, but the seed signs nothing: any 32+ characters will do.
+      JWT_ACCESS_SECRET: seed-only-placeholder-never-used-to-sign-anything
+    steps:
+      - name: Stop if the secrets aren't set yet
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$SEED_ADMIN_PASSWORD" ]; then
+            echo "::error::Add the DEMO_DATABASE_URL and SEED_ADMIN_PASSWORD repository secrets first."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run db:generate
+      # migrate deploy, then the seed with SEED_CONFIRM=reset-demo (see prisma/seed.ts).
+      - run: npm run db:seed:demo
