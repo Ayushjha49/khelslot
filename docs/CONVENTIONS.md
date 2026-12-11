@@ -21,7 +21,7 @@ How KhelSlot is structured and the rules the code follows.
 | Charts | **Recharts** (owner dashboard only, lazy-loaded) |
 | Testing | **Vitest** (unit), **Supertest** (API integration), **@vitest/coverage-v8** (coverage), Lighthouse via `npx` (audits) |
 | Local DB | **Docker Compose** running Postgres |
-| Deploy | Frontend → Vercel, Backend → Render/Railway, DB → Neon/Supabase Postgres |
+| Deploy | Frontend → Vercel (`/api` rewritten to the API, `frontend/vercel.json`), Backend → Render (free), DB → Neon Postgres (direct connection); CI and the nightly demo reset on GitHub Actions |
 
 ## Repository structure
 
@@ -148,4 +148,9 @@ cd backend && npm test                # run all tests once
 cd backend && npm run test:coverage   # same, plus a coverage report (open backend/coverage/index.html)
 cd backend && npm run test:watch      # re-run tests on file changes
 cd backend && npm run demo:race       # show the double-booking race on a scratch table, with and without the constraint
+
+# production (live: https://khelslot.vercel.app, API https://khelslot.onrender.com)
+cd backend && npm run db:seed:demo    # migrate + wipe/reseed a REMOTE demo DB (needs DATABASE_URL; the seed refuses non-local DBs without it)
+gh workflow run reset-demo.yml        # same, from GitHub Actions (repo secrets DEMO_DATABASE_URL, SEED_ADMIN_PASSWORD); also runs nightly 03:00 Kathmandu
+gh run list --limit 5                 # recent CI / reset runs; `gh run view <id> --log-failed` for a failure
 ```
