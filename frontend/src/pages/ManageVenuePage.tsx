@@ -8,6 +8,7 @@ import { VenueCourtsSection } from '../features/courts/VenueCourtsSection';
 import { VenueDangerZone } from '../features/venues/VenueDangerZone';
 import { VenueDetailsForm } from '../features/venues/VenueDetailsForm';
 import { VenuePhotosSection } from '../features/venues/VenuePhotosSection';
+import { VenueRejectionNotice } from '../features/venues/VenueRejectionNotice';
 import { VenueSetupSteps } from '../features/venues/VenueSetupSteps';
 import { VenueStatusBadges } from '../features/venues/VenueStatusBadges';
 import { MY_VENUES_KEY } from '../features/venues/venue-query-keys';
@@ -72,6 +73,7 @@ export function ManageVenuePage() {
             An admin will review this venue. It appears to players once it's approved.
           </p>
         )}
+        {venue.status === 'REJECTED' && <VenueRejectionNotice venue={venue} />}
       </div>
 
       {isSetup ? (

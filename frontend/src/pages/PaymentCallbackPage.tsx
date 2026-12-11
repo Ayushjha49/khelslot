@@ -100,11 +100,16 @@ function PaymentOutcome({ result, onCheckAgain, isChecking }: PaymentOutcomeProp
         </div>
       );
     case 'REFUND_REQUIRED':
+    case 'REFUNDED':
       return (
         <div className="space-y-3">
           <h1 className="text-xl font-bold text-ink">Payment received, booking not confirmed</h1>
           {summary}
-          <RefundNotice bookingStatus={booking.status} amountPaisa={payment.amountPaisa} />
+          <RefundNotice
+            bookingStatus={booking.status}
+            amountPaisa={payment.amountPaisa}
+            isRefunded={payment.status === 'REFUNDED'}
+          />
           {bookingLink}
         </div>
       );

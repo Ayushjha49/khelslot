@@ -6,10 +6,23 @@ type RefundNoticeProps = {
   bookingStatus: BookingStatus;
   /** What the player paid, i.e. what comes back. */
   amountPaisa: number;
+  /** True once an admin has sent the money back (payment status REFUNDED). */
+  isRefunded?: boolean;
 };
 
-/** Shown when a payment is waiting to be refunded (payment status REFUND_REQUIRED). */
-export function RefundNotice({ bookingStatus, amountPaisa }: RefundNoticeProps) {
+/** Shown when a payment is owed back (REFUND_REQUIRED) or has been refunded (REFUNDED). */
+export function RefundNotice({
+  bookingStatus,
+  amountPaisa,
+  isRefunded = false,
+}: RefundNoticeProps) {
+  if (isRefunded) {
+    return (
+      <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm text-accent-ink">
+        Your payment of {formatRupees(amountPaisa)} has been refunded to your Khalti account.
+      </p>
+    );
+  }
   return (
     <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-ink">
       {bookingStatus === 'CANCELLED'

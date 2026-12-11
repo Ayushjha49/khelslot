@@ -262,6 +262,7 @@ const adminPaymentInclude = {
     select: {
       id: true,
       startsAt: true,
+      endsAt: true,
       status: true,
       user: { select: { name: true, email: true, phone: true } },
       court: { select: { name: true, venue: { select: { name: true } } } },

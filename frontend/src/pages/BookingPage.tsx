@@ -85,8 +85,10 @@ export function BookingPage() {
         {booking.latestPayment?.status === 'INITIATED' && (
           <CheckPaymentButton pidx={booking.latestPayment.pidx} />
         )}
-        {booking.latestPayment?.status === 'REFUND_REQUIRED' && (
+        {(booking.latestPayment?.status === 'REFUND_REQUIRED' ||
+          booking.latestPayment?.status === 'REFUNDED') && (
           <RefundNotice
+            isRefunded={booking.latestPayment.status === 'REFUNDED'}
             bookingStatus={booking.status}
             amountPaisa={booking.latestPayment.amountPaisa}
           />
@@ -105,7 +107,12 @@ export function BookingPage() {
         )}
 
         {booking.canReview && <ReviewForm bookingId={booking.id} venueName={booking.venue.name} />}
-        {booking.review && (
+        {booking.review?.removedAt && (
+          <p className="text-sm text-muted">
+            Your review of this game was removed by a moderator for breaking the review rules.
+          </p>
+        )}
+        {booking.review && !booking.review.removedAt && (
           <p className="text-sm text-muted">
             You rated this game <ReviewStars rating={booking.review.rating} />.{' '}
             <Link
