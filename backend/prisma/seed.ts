@@ -664,7 +664,9 @@ async function main(): Promise<void> {
         reviews: await tx.review.count(),
       };
     },
-    { timeout: 30_000 }, // the default 5 s is tight for ~400 sequential inserts
+    // ~400 sequential inserts: about 2 s locally, but over a minute from a CI runner far from the
+    // hosted database (each insert is one network round trip). The default 5 s is far too tight.
+    { timeout: 180_000 },
   );
 
   console.log(`Seeded (today in Kathmandu: ${today}):`, counts);
